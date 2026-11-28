@@ -1,0 +1,276 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const AndroidNotificationChannel _astroChannel = AndroidNotificationChannel(
+  'astro_mobile_notifications',
+  'ASTRO MOBILE',
+  description: 'إشعارات الطلبات والعروض من ASTRO MOBILE',
+  importance: Importance.high,
+);
+
+@pragma('vm:entry-point')
+Future<void> astroFirebaseBackgroundHandler(RemoteMessage message) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp();
+  }
+}
+
+class NotificationService {
+  NotificationService._();
+  static final NotificationService instance = NotificationService._();
+
+  static const String _phoneKey = 'astro_notification_phone';
+  static const String _historyKey = 'astro_notification_history';
+
+  final FlutterLocalNotificationsPlugin _local =
+      FlutterLocalNotificationsPlugin();
+
+  Future<void>? _initializing;
+  StreamSubscription<RemoteMessage>? _foregroundSubscription;
+  StreamSubscription<RemoteMessage>? _openedSubscription;
+  StreamSubscription<String>? _tokenSubscription;
+  StreamSubscription<AuthState>? _authSubscription;
+
+  String? _phone;
+  String? _registeredToken;
+  bool _initialized = false;
+
+  Future<void> initialize() {
+    if (_initialized) return Future<void>.value();
+    return _initializing ??= _initialize().whenComplete(() {
+      _initializing = null;
+    });
+  }
+
+  Future<void> _initialize() async {
+    try {
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+
+      FirebaseMessaging.onBackgroundMessage(
+        astroFirebaseBackgroundHandler,
+      );
+
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
+      await _local.initialize(
+        const InitializationSettings(android: androidSettings),
+      );
+
+      final android = _local.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await android?.createNotificationChannel(_astroChannel);
+      await android?.requestNotificationsPermission();
+
+      await FirebaseMessaging.instance.setAutoInitEnabled(true);
+      await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      _foregroundSubscription ??=
+          FirebaseMessaging.onMessage.listen(_showForeground);
+      _openedSubscription ??=
+          FirebaseMessaging.onMessageOpenedApp.listen(_recordMessage);
+
+      _tokenSubscription ??=
+          FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+        _registeredToken = null;
+        unawaited(_registerCurrentDevice(token: token));
+      });
+
+      _authSubscription ??=
+          Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+        if (state.event == AuthChangeEvent.signedOut) {
+          _phone = null;
+          _registeredToken = null;
+          unawaited(_clearSavedPhone());
+        } else {
+          unawaited(_bindFromCurrentUser());
+        }
+      });
+
+      final prefs = await SharedPreferences.getInstance();
+      _phone = prefs.getString(_phoneKey);
+
+      await _bindFromCurrentUser();
+      final initial = await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null) await _recordMessage(initial);
+
+      _initialized = true;
+      debugPrint('ASTRO_FCM: notification service initialized');
+    } catch (error, stack) {
+      debugPrint('ASTRO_FCM_INIT_ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      rethrow;
+    }
+  }
+
+  Future<void> _clearSavedPhone() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_phoneKey);
+    } catch (error) {
+      debugPrint('ASTRO_FCM_PREFS_CLEAR_ERROR: $error');
+    }
+  }
+
+  Future<void> _bindFromCurrentUser() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    final phone = user.userMetadata?['phone']?.toString().trim() ?? '';
+    if (phone.isNotEmpty) {
+      await bindCurrentCustomerPhone(phone);
+    }
+  }
+
+  Future<void> bindCurrentCustomerPhone(String phone) async {
+    final normalized = phone.trim();
+    if (normalized.isEmpty) return;
+
+    _phone = normalized;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_phoneKey, normalized);
+    } catch (error) {
+      debugPrint('ASTRO_FCM_PREFS_SAVE_ERROR: $error');
+    }
+
+    await _registerCurrentDevice();
+  }
+
+  Future<void> _registerCurrentDevice({String? token}) async {
+    final phone = _phone;
+    if (phone == null || phone.isEmpty) return;
+
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      debugPrint('ASTRO_FCM: skip registration; no signed-in user');
+      return;
+    }
+
+    String? currentToken = token;
+    Object? lastError;
+
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        currentToken ??= await FirebaseMessaging.instance
+            .getToken()
+            .timeout(const Duration(seconds: 25));
+
+        if (currentToken == null || currentToken!.isEmpty) {
+          throw StateError('Firebase returned an empty FCM token');
+        }
+
+        if (_registeredToken == currentToken) return;
+
+        final response = await Supabase.instance.client.functions.invoke(
+          'fcm-notifications',
+          body: {
+            'action': 'register',
+            'phone': phone,
+            'token': currentToken,
+            'platform': defaultTargetPlatform == TargetPlatform.iOS
+                ? 'ios'
+                : 'android',
+          },
+        );
+
+        if (response.data is Map &&
+            (response.data as Map)['success'] == true) {
+          _registeredToken = currentToken;
+          debugPrint('ASTRO_FCM: device token registered successfully');
+          return;
+        }
+
+        throw StateError('FCM registration was not confirmed by server');
+      } catch (error, stack) {
+        lastError = error;
+        debugPrint('ASTRO_FCM_REGISTER_ATTEMPT_$attempt: $error');
+        debugPrintStack(stackTrace: stack);
+        currentToken = token;
+        if (attempt < 3) {
+          await Future<void>.delayed(Duration(seconds: attempt * 3));
+        }
+      }
+    }
+
+    debugPrint('ASTRO_FCM_REGISTER_FAILED: $lastError');
+  }
+
+  Future<void> _showForeground(RemoteMessage message) async {
+    await _recordMessage(message);
+
+    final title = message.notification?.title ??
+        message.data['title']?.toString() ??
+        'ASTRO MOBILE';
+    final body = message.notification?.body ??
+        message.data['body']?.toString() ??
+        'لديك إشعار جديد';
+
+    await _local.show(
+      message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _astroChannel.id,
+          _astroChannel.name,
+          channelDescription: _astroChannel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _recordMessage(RemoteMessage message) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rows = prefs.getStringList(_historyKey) ?? <String>[];
+      rows.insert(0, jsonEncode({
+        'title': message.notification?.title ??
+            message.data['title']?.toString() ??
+            'ASTRO MOBILE',
+        'body': message.notification?.body ??
+            message.data['body']?.toString() ??
+            '',
+        'date': DateTime.now().toIso8601String(),
+      }));
+      if (rows.length > 50) rows.removeRange(50, rows.length);
+      await prefs.setStringList(_historyKey, rows);
+    } catch (error) {
+      debugPrint('ASTRO_FCM_HISTORY_ERROR: $error');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> history() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rows = prefs.getStringList(_historyKey) ?? <String>[];
+    return rows
+        .map((row) => jsonDecode(row) as Map<String, dynamic>)
+        .toList();
+  }
+
+  Future<void> dispose() async {
+    await _foregroundSubscription?.cancel();
+    await _openedSubscription?.cancel();
+    await _tokenSubscription?.cancel();
+    await _authSubscription?.cancel();
+    _foregroundSubscription = null;
+    _openedSubscription = null;
+    _tokenSubscription = null;
+    _authSubscription = null;
+    _initialized = false;
+  }
+}
