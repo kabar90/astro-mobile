@@ -644,7 +644,7 @@ jobs:
           test -n "$APKSIGNER" && test -x "$APKSIGNER"
           echo "Using Android APK signer verifier: $APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
-          APK_SHA256="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')"
+          APK_SHA256="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print toupper($2); exit}')"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > /tmp/astro-upload-key.jks
           KEYSTORE_SHA256="$(keytool -list -v -keystore /tmp/astro-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias astro-mobile-upload | awk '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')"
           rm -f /tmp/astro-upload-key.jks
