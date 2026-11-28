@@ -60,6 +60,13 @@ jobs:
         working-directory: astro_mobile
         run: flutter create --org ly.astromobile --platforms=android .
 
+      - name: Set Android launcher app name to Astro Mobile
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_app_display_name.py
+          grep -q 'android:label="Astro Mobile"' astro_mobile/android/app/src/main/AndroidManifest.xml
+          echo "Android launcher name verified as Astro Mobile."
+
       - name: Pin supported Android Gradle toolchain and application identity
         shell: bash
         run: |
@@ -298,6 +305,14 @@ jobs:
       - name: Resolve Dart dependencies
         working-directory: astro_mobile
         run: flutter pub get
+
+      - name: Generate ASTRO MOBILE launcher icon
+        working-directory: astro_mobile
+        run: |
+          set -euo pipefail
+          dart run flutter_launcher_icons
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          echo "Custom ASTRO MOBILE launcher icon resources generated and verified."
 
       - name: Build release Android App Bundle with Gradle diagnostics
         working-directory: astro_mobile
