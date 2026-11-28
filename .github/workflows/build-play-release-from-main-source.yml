@@ -548,71 +548,7 @@ jobs:
           import re
           p = Path("astro_mobile/pubspec.yaml")
           s = p.read_text()
-          m = re.search(r'(?m)^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)\s*
-          PY
-
-      - name: Resolve Dart dependencies
-        working-directory: astro_mobile
-        run: flutter pub get
-
-      - name: Generate ASTRO MOBILE launcher icon
-        working-directory: astro_mobile
-        run: |
-          set -euo pipefail
-          dart run flutter_launcher_icons
-          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          echo "Custom ASTRO MOBILE launcher icon resources generated and verified."
-
-      - name: Build release Android App Bundle with Gradle diagnostics
-        working-directory: astro_mobile
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEY_PASSWORD }}
-        shell: bash
-        run: |
-          set -uo pipefail
-          if flutter build appbundle --release; then
-            exit 0
-          fi
-          echo "Flutter build failed; rerunning the exact failing Gradle signing task with full diagnostics."
-          cd android
-          ./gradlew :app:signReleaseBundle --stacktrace --info --no-daemon
-
-      - name: Verify bundle signature and certificate
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          AAB=astro_mobile/build/app/outputs/bundle/release/app-release.aab
-          test -s "$AAB"
-          jarsigner -verify -verbose -certs "$AAB" >/tmp/jarsigner-verify.txt
-          grep -q "jar verified" /tmp/jarsigner-verify.txt
-
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > /tmp/astro-upload-key.jks
-          AAB_SHA256="$(keytool -printcert -jarfile "$AAB" | awk '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')"
-          KEYSTORE_SHA256="$(keytool -list -v -keystore /tmp/astro-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias astro-mobile-upload | awk '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')"
-          rm -f /tmp/astro-upload-key.jks
-
-          test -n "$AAB_SHA256"
-          test -n "$KEYSTORE_SHA256"
-          echo "AAB signer SHA-256: $AAB_SHA256"
-          echo "Upload key SHA-256: $KEYSTORE_SHA256"
-          if [ "$AAB_SHA256" != "$KEYSTORE_SHA256" ]; then
-            echo "::error::AAB signer certificate does not match the Google Play upload keystore."
-            exit 1
-          fi
-          echo "Verified: AAB is signed with the configured Google Play upload key."
-          
-      - name: Upload fresh Google Play AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: ASTRO-MOBILE-FRESH-GOOGLE-PLAY-AAB
-          path: astro_mobile/build/app/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-          retention-days: 14
-, s)
+          m = re.search(r'(?m)^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)\s*$', s)
           if not m:
               raise SystemExit("Could not read a numeric Flutter version from pubspec.yaml.")
           old_version = tuple(map(int, m.groups()))
