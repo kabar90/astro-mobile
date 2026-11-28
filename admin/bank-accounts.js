@@ -7,7 +7,7 @@
 
   function init() {
     const section = $('bank');
-    if (!section || $('bankAccountsManager')) return;
+    if (!section || $('bankAccountForm')) return;
 
     section.innerHTML = `
       <div id="bankAccountsManager">
