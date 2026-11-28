@@ -644,12 +644,17 @@ jobs:
           test -n "$APKSIGNER" && test -x "$APKSIGNER"
           echo "Using Android APK signer verifier: $APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
-          APK_SHA256="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":", "", $2); print toupper($2); exit}')"
+          APK_CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"
+          printf '%s\\n' "$APK_CERT_INFO"
+          APK_SHA256="$(printf '%s\\n' "$APK_CERT_INFO" | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+).*/\\1/p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > /tmp/astro-upload-key.jks
-          KEYSTORE_SHA256="$(keytool -list -v -keystore /tmp/astro-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias astro-mobile-upload | awk '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')"
+          KEY_CERT_INFO="$(keytool -list -v -keystore /tmp/astro-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias astro-mobile-upload 2>&1)"
           rm -f /tmp/astro-upload-key.jks
-          test -n "$APK_SHA256"
-          test -n "$KEYSTORE_SHA256"
+          KEYSTORE_SHA256="$(printf '%s\\n' "$KEY_CERT_INFO" | sed -nE 's/.*SHA256:[[:space:]]*([[:xdigit:]:]+).*/\\1/p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          echo "APK signer SHA-256 length: ${#APK_SHA256}"
+          echo "Upload key SHA-256 length: ${#KEYSTORE_SHA256}"
+          test "${#APK_SHA256}" -eq 64
+          test "${#KEYSTORE_SHA256}" -eq 64
           echo "APK signer SHA-256: $APK_SHA256"
           echo "Upload key SHA-256: $KEYSTORE_SHA256"
           test "$APK_SHA256" = "$KEYSTORE_SHA256"
