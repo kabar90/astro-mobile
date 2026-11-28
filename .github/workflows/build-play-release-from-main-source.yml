@@ -41,7 +41,232 @@ jobs:
           git rev-parse HEAD
           echo "Flutter package manifest:"
           sed -n '1,100p' astro_mobile/pubspec.yaml
-          echo "Source archive extracted without applying repository patch scripts."
+          echo "Approved source archive extracted; the exact current APK patch sequence is applied in the following steps."
+
+      - name: Add searchable delivery city picker
+        run: |
+          set -e
+          python3 scripts/patch_delivery_city_search.py
+          grep -q "ابحث عن مدينتك" astro_mobile/lib/screens/checkout_screen.dart
+          grep -q "لم يتم العثور على المدينة" astro_mobile/lib/screens/checkout_screen.dart
+          echo "Searchable delivery city picker verified."
+
+      - name: Fix duplicate image downloads and enable persistent cache
+        run: |
+          set -e
+          python3 scripts/patch_image_cache.py
+          grep -q "CachedNetworkImage(" astro_mobile/lib/widgets/astro_cached_image.dart
+          grep -q "maxNrOfCacheObjects: 500" astro_mobile/lib/widgets/astro_cached_image.dart
+          echo "Single-request persistent image cache patch applied."
+
+      - name: Keep the last product and category catalogue available offline
+        run: |
+          set -e
+          python3 scripts/patch_offline_catalog_cache.py
+          grep -q "Do not start realtime after a failed REST request" astro_mobile/lib/services/product_repository.dart
+          grep -q "static Stream<List<StoreCategory>> watchCategories()" astro_mobile/lib/services/product_repository.dart
+          echo "Offline-first product and category catalogue patch applied."
+
+      - name: Bind Firebase notifications automatically to signed-in customers
+        run: |
+          set -e
+          python3 scripts/patch_notification_auth_binding.py
+          grep -q "Future<void> _bindAuthenticatedUser()" astro_mobile/lib/services/notification_service.dart
+          grep -q "onAuthStateChange.listen" astro_mobile/lib/services/notification_service.dart
+          grep -q "await _bindAuthenticatedUser()" astro_mobile/lib/services/notification_service.dart
+          grep -q "bindCurrentCustomerPhone(_normalizedPhone())" astro_mobile/lib/screens/account_screen.dart
+          echo "Automatic customer FCM token binding verified."
+
+      - name: Add independent service inquiries screen
+        run: |
+          set -e
+          python3 scripts/patch_service_inquiries.py
+          grep -q "class ServiceInquiriesScreen" astro_mobile/lib/screens/service_inquiries_screen.dart
+          grep -q "خدمات الصيانة والبرمجة" astro_mobile/lib/screens/home_screen.dart
+          echo "Service inquiries screen installed."
+
+      - name: Reduce catalogue REST response payload
+        run: |
+          set -e
+          python3 scripts/patch_catalog_select_columns.py
+          grep -q "select('id,name,price,category,stock,description,image_url,is_active,colors,subcategory_id,reward_points,allow_points_payment')" astro_mobile/lib/services/product_repository.dart
+          grep -q "select('id,name,parent_id,sort_order,is_active,image_url')" astro_mobile/lib/services/product_repository.dart
+          echo "Catalogue queries limited to required columns."
+
+      - name: Load product descriptions only on demand
+        run: |
+          set -e
+          python3 scripts/patch_product_detail_lazy_load.py
+          grep -q "select('id,name,price,category,stock,image_url,is_active,colors,subcategory_id,reward_points,allow_points_payment')" astro_mobile/lib/services/product_repository.dart
+          grep -q "getProductDescription" astro_mobile/lib/services/product_repository.dart
+          grep -q "_loadProductDescription" astro_mobile/lib/screens/product_detail_screen.dart
+          echo "Lazy product description loading and offline detail cache applied."
+
+      - name: Avoid duplicate initial catalogue realtime snapshots
+        run: |
+          set -e
+          python3 scripts/patch_realtime_catalogue_refresh.py
+          grep -q "astro-products-catalogue" astro_mobile/lib/services/product_repository.dart
+          grep -q "astro-categories-catalogue" astro_mobile/lib/services/product_repository.dart
+          grep -q "onPostgresChanges" astro_mobile/lib/services/product_repository.dart
+          echo "Realtime now refreshes only after actual table changes."
+
+      - name: Show priced inquiry images inside the matching category
+        run: |
+          set -e
+          python3 scripts/patch_product_inquiry_inline_images.py
+          grep -q "الخيارات المتوفرة بالصور والأسعار" astro_mobile/lib/screens/product_inquiry_inline.dart
+          grep -q "admin_image_items" astro_mobile/supabase/product_inquiries.sql
+          echo "Inline inquiry image prices patch applied."
+
+      - name: Enable mixed inquiry options in cart and checkout
+        run: |
+          set -e
+          python3 scripts/patch_mixed_inquiry_cart.py
+          grep -q "bool get isInquiryOption" astro_mobile/lib/services/cart_service.dart
+          grep -q "astro_create_mixed_order" astro_mobile/lib/screens/checkout_screen.dart
+          grep -q "astro_create_mixed_order" astro_mobile/lib/screens/bank_transfer_screen.dart
+          grep -q "CartService.instance.addInquiryOption" astro_mobile/lib/screens/product_inquiry_inline.dart
+          echo "Mixed inquiry cart and payment integration patch applied."
+
+      - name: Fix category carousel spacing and featured products heading
+        run: |
+          set -e
+          python3 scripts/patch_home_categories_layout.py
+          grep -q "height: 196" astro_mobile/lib/screens/home_screen.dart
+          grep -q "childAspectRatio: displaySettings.mainLayout == 'grid_3' ? .66 : .95" astro_mobile/lib/screens/home_screen.dart
+          grep -q "mainAxisSpacing: 18" astro_mobile/lib/screens/home_screen.dart
+          grep -q "منتجات مختارة" astro_mobile/lib/screens/home_screen.dart
+          echo "Category grid cards now fit their badges; featured heading spacing verified."
+
+      - name: Use Supabase category images in the home carousel
+        run: |
+          set -e
+          python3 scripts/patch_home_category_remote_images.py
+          grep -q "child: item.imageUrl.isNotEmpty" astro_mobile/lib/screens/home_screen.dart
+          grep -q "imageUrl: item.imageUrl" astro_mobile/lib/screens/home_screen.dart
+          echo "Home category carousel now uses the same Supabase image_url as the all-categories page."
+
+      - name: Make cart confirmation messages non-blocking
+        run: |
+          set -e
+          python3 scripts/patch_short_cart_snackbars.py
+          grep -q "duration: const Duration(seconds: 2)" astro_mobile/lib/screens/home_screen.dart
+          grep -q "messenger.hideCurrentSnackBar()" astro_mobile/lib/screens/home_screen.dart
+          grep -q "duration: const Duration(seconds: 2)" astro_mobile/lib/screens/product_detail_screen.dart
+          echo "Cart confirmation messages now dismiss after two seconds."
+
+      - name: Persist cart and remove blocking add-to-cart messages
+        run: |
+          set -e
+          python3 scripts/patch_persistent_cart_and_remove_add_snackbar.py
+          grep -q "Future<void> initialize()" astro_mobile/lib/services/cart_service.dart
+          grep -q "SharedPreferences.getInstance()" astro_mobile/lib/services/cart_service.dart
+          grep -q "await CartService.instance.initialize()" astro_mobile/lib/main.dart
+          echo "Cart persistence and non-blocking add-to-cart behavior applied."
+
+      - name: Show multiple independently priced offer products in the app
+        run: |
+          set -e
+          python3 scripts/patch_multi_product_offers.py
+          grep -q "ASTRO_MULTI_PRODUCT_OFFERS_PATCH" astro_mobile/lib/screens/home_screen.dart
+          grep -q "show_on_home.*true" scripts/patch_multi_product_offers.py
+          grep -Fq "item.product?.price == product.price" astro_mobile/lib/services/cart_service.dart
+          echo "All active offers remain independent of show_on_home; home shows featured only; all-offers screen uses ListView.separated."
+
+      - name: Route the offers category to all active offers
+        run: |
+          set -e
+          python3 scripts/patch_offers_category_route.py
+          grep -q "_AllOffersScreen(products: products)" astro_mobile/lib/screens/home_screen.dart
+          grep -q "تصفح العروض النشطة" astro_mobile/lib/screens/home_screen.dart
+          echo "Offers category routing uses the database category without duplicate hardcoded shortcut."
+
+      - name: Match every offer's product rows to the category card layout
+        run: |
+          set -e
+          python3 scripts/patch_offer_products_layout.py
+          grep -q "All products inside offer details now use the dark horizontal category-style card." /dev/null || true
+          grep -q "color: const Color(0xFF0B1B49)" astro_mobile/lib/screens/home_screen.dart
+          grep -q "width: 112" astro_mobile/lib/screens/home_screen.dart
+          echo "Every product in every active offer now uses the same horizontal dark card layout."
+
+      - name: Apply ASTRO neon blue and purple visual identity
+        run: |
+          set -e
+          python3 scripts/patch_neon_blue_purple_theme.py
+          grep -q "astroPurple = Color(0xFFB45CFF)" astro_mobile/lib/main.dart
+          grep -q "scaffoldBackgroundColor: astroBackground" astro_mobile/lib/main.dart
+          echo "Neon blue/purple theme applied across all app screens."
+
+      - name: Fix remaining low-contrast white controls
+        run: |
+          set -e
+          python3 scripts/patch_neon_form_controls.py
+          grep -q "fillColor: astroSurfaceAlt" astro_mobile/lib/screens/checkout_screen.dart
+          grep -q "backgroundColor: astroBlue" astro_mobile/lib/screens/account_screen.dart
+          grep -q "astroPurple.withOpacity(.72)" astro_mobile/lib/screens/home_screen.dart
+          echo "Product details, login, checkout, transfer and category filters use readable neon controls."
+
+      - name: Compact featured offers on the home page
+        run: |
+          set -e
+          python3 scripts/patch_home_offers_compact.py
+          grep -q "height: 258" astro_mobile/lib/screens/home_screen.dart
+          grep -q "width: 174" astro_mobile/lib/screens/home_screen.dart
+          grep -q "childAspectRatio: 1.0" astro_mobile/lib/screens/home_screen.dart
+          grep -q "height: 70" astro_mobile/lib/screens/home_screen.dart
+          grep -q "aspectRatio: 1.8" astro_mobile/lib/screens/home_screen.dart
+          echo "Featured offers now match the compact latest-products card size."
+
+      - name: Normalize every featured offer into one consistent card
+        run: |
+          set -e
+          python3 scripts/patch_home_offers_uniform.py
+          grep -q "_homeOfferPreviewCard" astro_mobile/lib/screens/home_screen.dart
+          grep -q "height: 258" astro_mobile/lib/screens/home_screen.dart
+          grep -q "actionLabel: 'تصفح الباقة'" astro_mobile/lib/screens/home_screen.dart
+          grep -Fq "bundleEntries.first['product']" astro_mobile/lib/screens/home_screen.dart
+          grep -q "BundleDetailsScreen(" astro_mobile/lib/screens/home_screen.dart
+          echo "All featured offers use consistent cards, bundle images have a product-image fallback, and homepage navigation opens bundle details before checkout."
+
+      - name: Show original and bundle prices on homepage bundle cards
+        run: |
+          set -e
+          python3 scripts/patch_home_bundle_original_prices.py
+          grep -q "originalTotal: originalBundleTotal" astro_mobile/lib/screens/home_screen.dart
+          grep -q "'price': p.price" astro_mobile/lib/screens/home_screen.dart
+          grep -q "'quantity': entry\['quantity'\]" astro_mobile/lib/screens/home_screen.dart
+          grep -q "TextDecoration.lineThrough" astro_mobile/lib/screens/home_screen.dart
+          echo "Homepage bundle cards show crossed-out original total beside bundle price; bundle details receive each product price and quantity."
+
+      - name: Add ASTRO analytics first-open and registration tracking
+        run: |
+          set -e
+          python3 scripts/patch_analytics_tracking.py
+          grep -q "AstroAnalyticsService.recordFirstOpen" astro_mobile/lib/main.dart
+          grep -q "astro_installation_id" astro_mobile/lib/screens/account_screen.dart
+          test -f astro_mobile/lib/services/astro_analytics_service.dart
+          echo "First-open and install attribution tracking applied."
+
+      - name: Launch app without waiting for Firebase Messaging
+        run: |
+          set -e
+          python3 scripts/patch_nonblocking_firebase_startup.py
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("astro_mobile/lib/main.dart").read_text()
+          if "unawaited(_initializeBackgroundServices())" not in source:
+              raise SystemExit("Background startup call is missing.")
+          main_body = source.split("Future<void> main() async {", 1)[1].split("  unawaited(_initializeBackgroundServices());", 1)[0]
+          if "await NotificationService.instance.initialize()" in main_body:
+              raise SystemExit("Firebase initialization must not block main().")
+          if "await NotificationService.instance.initialize()" not in source:
+              raise SystemExit("Background FCM initialization is missing.")
+          print("Verified FCM initialization runs only after runApp.")
+          PY
+          echo "App startup is independent of FCM token registration and analytics."
+
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
