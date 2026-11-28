@@ -630,3 +630,5 @@ jobs:
           path: astro_mobile/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
+
+# Re-run release validation after the bank manager initialization fix.
