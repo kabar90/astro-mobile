@@ -552,7 +552,7 @@ jobs:
           if not m:
               raise SystemExit("Could not read a numeric Flutter version from pubspec.yaml.")
           old_version = tuple(map(int, m.groups()))
-          expected = (1, 2, 0, 4)
+          expected = (1, 2, 0, 3)
           if old_version != expected:
               raise SystemExit(f"Unexpected approved source version {old_version}; expected {expected}. Refusing to build.")
           new = "version: 1.2.1+5"
