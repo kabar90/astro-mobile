@@ -268,6 +268,15 @@ jobs:
           echo "App startup is independent of FCM token registration and analytics."
 
 
+      - name: Enable multiple bank transfer accounts and safe empty-cart return
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_bank_accounts_and_cart_navigation.py
+          grep -q "popUntil((route) => route.isFirst)" astro_mobile/lib/screens/cart_screen.dart
+          grep -q "from('bank_transfer_accounts')" astro_mobile/lib/screens/bank_transfer_screen.dart
+          grep -q "'p_bank_account_id': _selectedBankId" astro_mobile/lib/screens/bank_transfer_screen.dart
+          echo "Multi-bank transfer selection and safe cart return verified."
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -555,7 +564,7 @@ jobs:
           expected = (1, 2, 0, 3)
           if old_version != expected:
               raise SystemExit(f"Unexpected approved source version {old_version}; expected {expected}. Refusing to build.")
-          new = "version: 1.2.1+5"
+          new = "version: 1.2.2+6"
           p.write_text(s.replace(m.group(0), new, 1))
           print(f"Set verified Google Play release version: {m.group(0).strip()} -> {new}")
           PY
