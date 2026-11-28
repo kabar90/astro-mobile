@@ -639,8 +639,12 @@ jobs:
           set -euo pipefail
           APK=astro_mobile/build/app/outputs/flutter-apk/app-release.apk
           test -s "$APK"
-          apksigner verify --verbose "$APK"
-          APK_SHA256="$(apksigner verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print 2>/dev/null | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" && test -x "$APKSIGNER"
+          echo "Using Android APK signer verifier: $APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          APK_SHA256="$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}')"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > /tmp/astro-upload-key.jks
           KEYSTORE_SHA256="$(keytool -list -v -keystore /tmp/astro-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias astro-mobile-upload | awk '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')"
           rm -f /tmp/astro-upload-key.jks
