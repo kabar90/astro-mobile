@@ -94,16 +94,19 @@
     }
   }
 
-  async function deleteAccount(id) {
-    if (!confirm('هل تريد حذف هذا الحساب المصرفي؟ لن يظهر للعملاء بعد الحذف.')) return;
+  async function toggleAccount(id, isActive) {
+    const action = isActive ? 'إيقاف' : 'تفعيل';
+    if (!confirm(`هل تريد ${action} هذا الحساب؟ ${isActive ? 'سيختفي من خيارات الدفع الجديدة مع الاحتفاظ بسجل الطلبات.' : 'سيظهر للعملاء مجدداً.'}`)) return;
     try {
       const sb = await client();
-      const { error } = await sb.from('bank_transfer_accounts').delete().eq('id', id);
+      const { error } = await sb.from('bank_transfer_accounts')
+        .update({ is_active: !isActive, updated_at: new Date().toISOString() })
+        .eq('id', id);
       if (error) throw error;
-      message('baStatus', 'تم حذف الحساب.');
+      message('baStatus', isActive ? 'تم إيقاف الحساب مع الاحتفاظ بسجلات الطلبات.' : 'تم تفعيل الحساب.');
       await loadAccounts();
     } catch (error) {
-      message('baStatus', 'تعذر حذف الحساب: ' + (error.message || error), true);
+      message('baStatus', 'تعذر تغيير حالة الحساب: ' + (error.message || error), true);
     }
   }
 
@@ -128,7 +131,7 @@
         <article class="card" style="padding:14px;margin:10px 0;border:1px solid #d7e5f2;border-radius:12px">
           <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
             <strong>${esc(account.bank_name)}</strong>
-            <button type="button" class="ba-delete" data-id="${esc(account.id)}" style="background:#b42318">حذف الحساب</button>
+            <button type="button" class="ba-toggle" data-id="${esc(account.id)}" data-active="${account.is_active ? 'true' : 'false'}" style="background:${account.is_active ? '#b42318' : '#16734a'}">${account.is_active ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>
           </div>
           <p>صاحب الحساب: ${esc(account.account_holder)}</p>
           <p>الفرع: ${esc(account.branch_name || '—')}</p>
@@ -137,8 +140,11 @@
           <p>التعليمات: ${esc(account.account_details || '—')}</p>
           <small>${account.is_active ? 'ظاهر للعملاء' : 'غير ظاهر للعملاء'}</small>
         </article>`).join('');
-      list.querySelectorAll('.ba-delete').forEach(button => {
-        button.addEventListener('click', () => deleteAccount(button.dataset.id));
+      list.querySelectorAll('.ba-toggle').forEach(button => {
+        button.addEventListener('click', () => toggleAccount(
+          button.dataset.id,
+          button.dataset.active === 'true'
+        ));
       });
     } catch (error) {
       status.textContent = 'تعذر تحميل الحسابات: ' + (error.message || error);
