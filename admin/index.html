@@ -529,41 +529,10 @@
 
   <!-- التحويل المصرفي -->
   <section id="bank" class="card hide">
-    <h2>بيانات التحويل المصرفي</h2>
-    <p>هذه البيانات ستظهر للزبون عند اختيار التحويل المصرفي.</p>
-
-    <form id="bankForm">
-      <label>اسم المصرف
-        <input id="bankName"
-          value="مصرف شمال أفريقيا" required>
-      </label>
-
-      <label>اسم صاحب الحساب
-        <input id="accountHolder" required>
-      </label>
-
-      <label>اسم الفرع
-        <input id="branchName">
-      </label>
-
-      <label>رقم الحساب العادي
-        <input id="accountNumber"
-          inputmode="numeric" dir="ltr">
-      </label>
-
-      <label>رقم حساب IBAN
-        <input id="iban" dir="ltr"
-          autocapitalize="characters">
-      </label>
-
-      <label>تفاصيل إضافية للحساب
-        <textarea id="accountDetails"
-          placeholder="أي تعليمات أو تفاصيل يراد عرضها للزبون"></textarea>
-      </label>
-
-      <button type="submit">حفظ بيانات الحساب</button>
-      <p id="bankMsg" role="status"></p>
-    </form>
+    <div id="bankAccountsManager">
+      <h2>إدارة الحسابات المصرفية</h2>
+      <p>جارٍ تحميل إدارة الحسابات...</p>
+    </div>
   </section>
 
   <!-- إرسال الإشعارات -->
@@ -667,6 +636,7 @@
 </main>
 
 <script type="module" src="app.js?v=orders-detail-20261126"></script>
+<script type="module" src="bank-accounts.js?v=20261128-1"></script>
 <script type="module" src="home-sections.js?v=20261117-1"></script>
 <script type="module" src="offers.js?v=product-search-20261126-1"></script>
 <script type="module" src="notifications.js"></script>
