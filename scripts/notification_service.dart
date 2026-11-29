@@ -174,9 +174,47 @@ class NotificationService {
 
     for (var attempt = 1; attempt <= 3; attempt++) {
       try {
-        currentToken ??= await FirebaseMessaging.instance
-            .getToken()
-            .timeout(const Duration(seconds: 25));
+        if (currentToken == null) {
+          // Separate Firebase Installations from FCM token acquisition.
+          try {
+            final fid = await FirebaseInstallations.instance
+                .getId()
+                .timeout(const Duration(seconds: 20));
+            debugPrint(
+              'ASTRO_FCM_FIS_OK: installation_id_length=${fid.length}',
+            );
+          } catch (installationError, installationStack) {
+            debugPrint('ASTRO_FCM_FIS_GET_ID_ERROR: $installationError');
+            debugPrintStack(stackTrace: installationStack);
+            await _reportRegistrationFailure(
+              userId: user.id,
+              phone: phone,
+              attempt: attempt,
+              stage: 'firebase_installations_get_id_failed',
+              error: installationError,
+            );
+            throw StateError(
+              'Firebase Installations getId failed: $installationError',
+            );
+          }
+
+          try {
+            currentToken = await FirebaseMessaging.instance
+                .getToken()
+                .timeout(const Duration(seconds: 25));
+          } catch (messagingError, messagingStack) {
+            debugPrint('ASTRO_FCM_GET_TOKEN_ERROR: $messagingError');
+            debugPrintStack(stackTrace: messagingStack);
+            await _reportRegistrationFailure(
+              userId: user.id,
+              phone: phone,
+              attempt: attempt,
+              stage: 'firebase_messaging_get_token_failed',
+              error: messagingError,
+            );
+            rethrow;
+          }
+        }
 
         if (currentToken == null || currentToken!.isEmpty) {
           throw StateError('Firebase returned an empty FCM token');
@@ -212,6 +250,7 @@ class NotificationService {
           userId: user.id,
           phone: phone,
           attempt: attempt,
+          stage: 'device_registration_failed',
           error: error,
         );
 
@@ -250,6 +289,7 @@ class NotificationService {
     required String userId,
     required String phone,
     required int attempt,
+    required String stage,
     required Object error,
   }) async {
     try {
@@ -260,7 +300,7 @@ class NotificationService {
           'action': 'diagnostic',
           'user_id': userId,
           'phone_suffix': digits.length > 4 ? digits.substring(digits.length - 4) : digits,
-          'stage': 'device_registration_failed',
+          'stage': stage,
           'attempt': attempt,
           'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
           'error': error.toString(),
