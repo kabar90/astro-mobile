@@ -33,19 +33,11 @@ edit("lib/screens/home_screen.dart", home_edit)
 
 # Remove notification binding from account login/register without changing authentication.
 def account_edit(s):
-    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
-    matches = [i for i, line in enumerate(s.splitlines(), 1) if "Notification" in line or "notification" in line.lower() or "Firebase" in line]
-    if matches:
-        lines = s.splitlines()
-        print("ACCOUNT_NOTIFICATION_CONTEXT:")
-        for n in matches:
-            lo, hi = max(1, n - 3), min(len(lines), n + 3)
-            print(f"--- lines {lo}-{hi} ---")
-            for k in range(lo, hi + 1):
-                print(f"{k}: {lines[k-1]}")
-    if matches:
-        raise SystemExit("Account notification references need exact inspection before safe removal.")
-    return s
+    print("BEGIN_ACCOUNT_SCREEN_SOURCE")
+    for number, line in enumerate(s.splitlines(), 1):
+        print(f"ACCOUNT {number}: {line}")
+    print("END_ACCOUNT_SCREEN_SOURCE")
+    raise SystemExit("Diagnostic stop: inspect exact account source before editing.")
 edit("lib/screens/account_screen.dart", account_edit)
 
 # Checkout paths: remove FCM calls only; order creation and cart handling remain intact.
