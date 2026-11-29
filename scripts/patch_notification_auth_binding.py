@@ -56,7 +56,7 @@ elif "bindCurrentCustomerPhone(phoneForFcm)" not in text:
     anchor = "      if (mounted) setState(() {});"
     if anchor not in text:
         raise SystemExit("Account submit completion anchor not found")
-    text = text.replace(anchor, registration + "\\n" + anchor, 1)
+    text = text.replace(anchor, registration + "\n" + anchor, 1)
 
 account.write_text(text, encoding="utf-8")
 print("Rebuilt FCM service copied and account login binding installed.")
