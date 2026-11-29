@@ -209,6 +209,15 @@ class NotificationService {
             currentToken = await FirebaseMessaging.instance
                 .getToken()
                 .timeout(const Duration(seconds: 25));
+            final acquiredTokenLength = currentToken?.length ?? 0;
+            debugPrint('ASTRO_FCM_TOKEN_ACQUIRED: length=$acquiredTokenLength');
+            await _reportRegistrationFailure(
+              userId: user.id,
+              phone: phone,
+              attempt: attempt,
+              stage: 'firebase_messaging_get_token_succeeded',
+              error: 'FCM token acquired; length=$acquiredTokenLength.',
+            );
           } catch (messagingError, messagingStack) {
             debugPrint('ASTRO_FCM_GET_TOKEN_ERROR: $messagingError');
             debugPrintStack(stackTrace: messagingStack);
