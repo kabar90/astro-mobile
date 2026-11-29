@@ -102,14 +102,18 @@ class NotificationService {
       final prefs = await SharedPreferences.getInstance();
       _phone = prefs.getString(_phoneKey);
 
+      // Mark Firebase as ready before binding the current user. This prevents
+      // a concurrent login callback from racing Firebase initialization.
+      _initialized = true;
+
       await _bindFromCurrentUser();
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) await _recordMessage(initial);
 
-      _initialized = true;
       debugPrint('ASTRO_FCM: notification service initialized');
     } catch (error, stack) {
       debugPrint('ASTRO_FCM_INIT_ERROR: $error');
+      _initialized = false;
       debugPrintStack(stackTrace: stack);
       rethrow;
     }
@@ -134,6 +138,11 @@ class NotificationService {
   }
 
   Future<void> bindCurrentCustomerPhone(String phone) async {
+    // If login happens while app background services are still starting,
+    // wait for Firebase initialization before requesting the native FCM token.
+    if (!_initialized) {
+      await initialize();
+    }
     final normalized = phone.trim();
     if (normalized.isEmpty) return;
 
@@ -197,6 +206,19 @@ class NotificationService {
         lastError = error;
         debugPrint('ASTRO_FCM_REGISTER_ATTEMPT_$attempt: $error');
         debugPrintStack(stackTrace: stack);
+
+        // A package rename or stale Firebase Installation can leave the
+        // Android Messaging registration unusable. Clear it once, then let
+        // Firebase create a fresh installation/token on the next attempt.
+        if (attempt == 1 && token == null && currentToken == null) {
+          try {
+            await FirebaseMessaging.instance.deleteToken();
+            debugPrint('ASTRO_FCM: cleared stale token after registration failure');
+          } catch (resetError) {
+            debugPrint('ASTRO_FCM_TOKEN_RESET_ERROR: $resetError');
+          }
+        }
+
         currentToken = token;
         if (attempt < 3) {
           await Future<void>.delayed(Duration(seconds: attempt * 3));
