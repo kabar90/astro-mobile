@@ -183,6 +183,13 @@ class NotificationService {
             debugPrint(
               'ASTRO_FCM_FIS_OK: installation_id_length=${fid.length}',
             );
+            await _reportRegistrationFailure(
+              userId: user.id,
+              phone: phone,
+              attempt: attempt,
+              stage: 'firebase_installations_get_id_succeeded',
+              error: 'Firebase Installations returned an ID; length=${fid.length}.',
+            );
           } catch (installationError, installationStack) {
             debugPrint('ASTRO_FCM_FIS_GET_ID_ERROR: $installationError');
             debugPrintStack(stackTrace: installationStack);
