@@ -41,8 +41,14 @@ class _AdminHomeState extends State<AdminHome> {
   late final WebViewController controller;
   Timer? syncTimer;
   String? fcmToken;
+  String status = 'جارٍ تهيئة إشعارات Firebase...';
   bool pageReady = false;
   bool registering = false;
+  bool permissionGranted = false;
+
+  void setStatus(String value) {
+    if (mounted) setState(() => status = value);
+  }
 
   @override
   void initState() {
@@ -62,13 +68,26 @@ class _AdminHomeState extends State<AdminHome> {
 
   Future<void> _initializeMessaging() async {
     try {
-      await FirebaseMessaging.instance.requestPermission(alert: true, badge: true, sound: true);
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true, badge: true, sound: true,
+      );
+      permissionGranted = settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+      if (!permissionGranted) {
+        setStatus('إذن إشعارات Android غير ممنوح. فعّل إشعارات تطبيق ASTRO MOBILE ADMIN من إعدادات الهاتف.');
+        return;
+      }
       fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken == null || fcmToken!.isEmpty) {
+        setStatus('لم يستطع Firebase إنشاء رمز الجهاز. تحقق من اتصال الإنترنت وخدمات Google.');
+        return;
+      }
+      setStatus('تم الحصول على رمز Firebase. جارٍ تسجيل جهاز المدير...');
       FirebaseMessaging.instance.onTokenRefresh.listen((token) {
         fcmToken = token;
         _syncTokenToAdminSession();
       });
-      syncTimer = Timer.periodic(const Duration(seconds: 5), (_) => _syncTokenToAdminSession());
+      syncTimer = Timer.periodic(const Duration(seconds: 8), (_) => _syncTokenToAdminSession());
       FirebaseMessaging.onMessage.listen((message) {
         if (!mounted) return;
         final title = message.notification?.title ?? 'طلب جديد';
@@ -78,8 +97,9 @@ class _AdminHomeState extends State<AdminHome> {
       FirebaseMessaging.onMessageOpenedApp.listen((_) => controller.reload());
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) controller.reload();
+      _syncTokenToAdminSession();
     } catch (e) {
-      debugPrint('FCM initialization failed: $e');
+      setStatus('فشل تهيئة Firebase: $e');
     }
   }
 
@@ -87,31 +107,59 @@ class _AdminHomeState extends State<AdminHome> {
     if (!pageReady || fcmToken == null || registering) return;
     registering = true;
     try {
+      setStatus('رمز Firebase جاهز. نتحقق من تسجيل دخول المدير...');
       final tokenJson = jsonEncode(fcmToken);
       final emailJson = jsonEncode(adminEmail);
-      await controller.runJavaScript('''
+      final result = await controller.runJavaScriptReturningResult('''
         (async () => {
           try {
-            const sb = window.supabaseClient || window.sb;
-            if (!sb) return;
+            const sb = window.supabaseClient;
+            if (!sb) return JSON.stringify({ok:false, reason:'SUPABASE_CLIENT_NOT_FOUND'});
             const result = await sb.auth.getUser();
+            if (result.error) return JSON.stringify({ok:false, reason:'AUTH_ERROR', detail:result.error.message});
             const user = result?.data?.user;
-            if (!user || (user.email || '').toLowerCase() !== $emailJson) return;
+            if (!user) return JSON.stringify({ok:false, reason:'ADMIN_NOT_LOGGED_IN'});
+            if ((user.email || '').toLowerCase() !== $emailJson)
+              return JSON.stringify({ok:false, reason:'WRONG_ADMIN_ACCOUNT'});
             const token = $tokenJson;
-            const { error } = await sb.from('astro_admin_device_tokens').upsert({
+            const saved = await sb.from('astro_admin_device_tokens').upsert({
               user_id: user.id,
               fcm_token: token,
               app_package: 'ly.astromobile.admin',
               platform: 'android',
               device_label: 'ASTRO MOBILE ADMIN Android'
-            }, { onConflict: 'fcm_token' });
-            if (error) console.error('Admin FCM token registration failed', error.message);
-            else console.log('Admin FCM token registered');
-          } catch (e) { console.error('Admin token sync error', e); }
-        })();
+            }, { onConflict: 'fcm_token' }).select('id').single();
+            if (saved.error) return JSON.stringify({ok:false, reason:'DATABASE_ERROR', detail:saved.error.message});
+            return JSON.stringify({ok:true, id:saved.data.id});
+          } catch (e) {
+            return JSON.stringify({ok:false, reason:'JAVASCRIPT_ERROR', detail:String(e)});
+          }
+        })()
       ''');
+      var raw = result.toString();
+      if (raw.startsWith('"') && raw.endsWith('"')) {
+        try { raw = jsonDecode(raw) as String; } catch (_) {}
+      }
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (data['ok'] == true) {
+        setStatus('إشعارات Firebase مفعّلة: تم تسجيل هذا الجهاز بنجاح.');
+      } else {
+        final reason = data['reason']?.toString() ?? 'UNKNOWN';
+        final detail = data['detail']?.toString();
+        if (reason == 'ADMIN_NOT_LOGGED_IN') {
+          setStatus('رمز Firebase جاهز، لكن لم يتم تسجيل دخول المدير. سجّل الدخول ثم اضغط إعادة المحاولة.');
+        } else if (reason == 'WRONG_ADMIN_ACCOUNT') {
+          setStatus('الحساب المسجل ليس حساب مدير ASTRO MOBILE المصرّح به.');
+        } else if (reason == 'SUPABASE_CLIENT_NOT_FOUND') {
+          setStatus('تعذر الوصول إلى اتصال قاعدة البيانات داخل لوحة الإدارة.');
+        } else if (reason == 'DATABASE_ERROR') {
+          setStatus('رفضت قاعدة البيانات تسجيل رمز الجهاز: $detail');
+        } else {
+          setStatus('تعذر تسجيل جهاز المدير: $reason ${detail ?? ''}');
+        }
+      }
     } catch (e) {
-      debugPrint('Admin token sync failed: $e');
+      setStatus('خطأ أثناء تسجيل جهاز المدير: $e');
     } finally {
       registering = false;
     }
@@ -131,6 +179,30 @@ class _AdminHomeState extends State<AdminHome> {
         IconButton(tooltip: 'تحديث', onPressed: () => controller.reload(), icon: const Icon(Icons.refresh)),
       ],
     ),
-    body: SafeArea(child: WebViewWidget(controller: controller)),
+    body: Column(children: [
+      Material(
+        color: const Color(0xffeaf5ff),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(children: [
+            Icon(permissionGranted ? Icons.notifications_active : Icons.notifications_outlined,
+              color: permissionGranted ? Colors.green : Colors.orange),
+            const SizedBox(width: 8),
+            Expanded(child: Text(status, style: const TextStyle(fontSize: 12, color: Color(0xff17324d)))),
+            TextButton(
+              onPressed: () {
+                if (fcmToken == null) {
+                  _initializeMessaging();
+                } else {
+                  _syncTokenToAdminSession();
+                }
+              },
+              child: const Text('إعادة المحاولة'),
+            ),
+          ]),
+        ),
+      ),
+      Expanded(child: SafeArea(child: WebViewWidget(controller: controller))),
+    ]),
   );
 }
