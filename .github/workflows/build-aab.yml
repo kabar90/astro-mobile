@@ -34,6 +34,8 @@ jobs:
           test -f astro_mobile/pubspec.yaml
           echo "Flutter project found and extracted successfully."
 
+          python3 scripts/strip_legacy_notifications.py
+
       - name: Add searchable delivery city picker
         run: |
           set -e
@@ -58,7 +60,7 @@ jobs:
           grep -q "static Stream<List<StoreCategory>> watchCategories()" astro_mobile/lib/services/product_repository.dart
           echo "Offline-first product and category catalogue patch applied."
 
-      - name: Bind Firebase notifications automatically to signed-in customers
+
         run: |
           set -e
           python3 scripts/patch_notification_auth_binding.py
@@ -240,7 +242,7 @@ jobs:
           test -f astro_mobile/lib/services/astro_analytics_service.dart
           echo "First-open and install attribution tracking applied."
 
-      - name: Launch app without waiting for Firebase Messaging
+
         run: |
           set -e
           python3 scripts/patch_nonblocking_firebase_startup.py
@@ -572,7 +574,7 @@ jobs:
           print("Release lint configuration completed.")
           PY
 
-      - name: Add Firebase config
+
         run: |
           test -f google-services.json
           mkdir -p astro_mobile/android/app
