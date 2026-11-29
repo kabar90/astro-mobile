@@ -47,6 +47,12 @@ checkout_target = root / "lib/screens/bundle_checkout_screen.dart"
 if not checkout_source.exists():
     raise SystemExit("Bundle checkout screen source is missing")
 shutil.copyfile(checkout_source, checkout_target)
+# This screen is generated after the legacy cleanup step, so strip its FCM
+# binding here while preserving bundle order creation and payment flow.
+bundle_text = checkout_target.read_text(encoding="utf-8")
+bundle_text = bundle_text.replace("import '../services/notification_service.dart';\\n", "")
+bundle_text = bundle_text.replace("      await NotificationService.instance.bindCurrentCustomerPhone(phone.text.trim());\\n", "")
+checkout_target.write_text(bundle_text, encoding="utf-8")
 checkout_import = "import 'bundle_checkout_screen.dart';"
 if checkout_import not in home:
     home = home.replace("import 'account_screen.dart';", "import 'account_screen.dart';\n" + checkout_import, 1)
