@@ -98,11 +98,10 @@ cart_path.write_text(s, encoding="utf-8")
 main_path = root / "lib/main.dart"
 m = main_path.read_text(encoding="utf-8")
 if "import 'services/cart_service.dart';" not in m:
-    m = m.replace(
-        "import 'services/notification_service.dart';",
-        "import 'services/notification_service.dart';\nimport 'services/cart_service.dart';",
-        1,
-    )
+    lines = m.splitlines()
+    insert_at = next((i for i, line in enumerate(lines) if line.startswith("import ")), 0)
+    lines.insert(insert_at, "import 'services/cart_service.dart';")
+    m = "\n".join(lines) + "\n"
 if "await CartService.instance.initialize();" not in m:
     m = m.replace(
         "  WidgetsFlutterBinding.ensureInitialized();",
