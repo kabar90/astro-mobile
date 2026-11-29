@@ -239,6 +239,11 @@ jobs:
           grep -q "TextDecoration.lineThrough" astro_mobile/lib/screens/home_screen.dart
           echo "Homepage bundle cards show crossed-out original total beside bundle price; bundle details receive each product price and quantity."
 
+      - name: Remove stale notification bindings from generated Flutter screens
+        run: |
+          set -e
+          python3 scripts/patch_strip_late_notification_bindings.py
+
       - name: Upload extracted Flutter source for safe inspection
         uses: actions/upload-artifact@v4
         with:
