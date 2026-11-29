@@ -645,3 +645,4 @@ jobs:
 # Re-run release validation after the bank manager initialization fix.
 
 # Rebuild after making the bank-account patch compatible with context-aware cart navigation.
+# Rebuild FCM registration after adding authenticated-session listener.
