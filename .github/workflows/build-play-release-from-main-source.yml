@@ -75,6 +75,8 @@ jobs:
           grep -q "onAuthStateChange.listen" astro_mobile/lib/services/notification_service.dart
           grep -q "Future<void> _registerCurrentDevice" astro_mobile/lib/services/notification_service.dart
           grep -q "setAutoInitEnabled(true)" astro_mobile/lib/services/notification_service.dart
+          grep -q "wait for Firebase initialization before requesting the native FCM token" astro_mobile/lib/services/notification_service.dart
+          grep -q "cleared stale token after registration failure" astro_mobile/lib/services/notification_service.dart
           grep -q "bindCurrentCustomerPhone(_normalizedPhone())" astro_mobile/lib/screens/account_screen.dart
           echo "Automatic customer FCM token binding verified."
 
