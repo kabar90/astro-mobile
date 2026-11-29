@@ -208,6 +208,12 @@ class NotificationService {
         lastError = error;
         debugPrint('ASTRO_FCM_REGISTER_ATTEMPT_$attempt: $error');
         debugPrintStack(stackTrace: stack);
+        await _reportRegistrationFailure(
+          userId: user.id,
+          phone: phone,
+          attempt: attempt,
+          error: error,
+        );
 
         // Firebase can reject a duplicated/restored Installation ID (FID)
         // during FCM token creation. Deleting the local Firebase Installation
@@ -240,6 +246,30 @@ class NotificationService {
     debugPrint('ASTRO_FCM_REGISTER_FAILED: $lastError');
   }
 
+  Future<void> _reportRegistrationFailure({
+    required String userId,
+    required String phone,
+    required int attempt,
+    required Object error,
+  }) async {
+    try {
+      final digits = phone.replaceAll(RegExp(r'\\D'), '');
+      await Supabase.instance.client.functions.invoke(
+        'fcm-notifications',
+        body: {
+          'action': 'diagnostic',
+          'user_id': userId,
+          'phone_suffix': digits.length > 4 ? digits.substring(digits.length - 4) : digits,
+          'stage': 'device_registration_failed',
+          'attempt': attempt,
+          'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+          'error': error.toString(),
+        },
+      );
+    } catch (diagnosticError) {
+      debugPrint('ASTRO_FCM_DIAGNOSTIC_SEND_ERROR: $diagnosticError');
+    }
+  }
   Future<void> _showForeground(RemoteMessage message) async {
     await _recordMessage(message);
 
