@@ -6,12 +6,17 @@ root = Path("astro_mobile")
 # even if intermediate routes were left on the navigation stack.
 cart_path = root / "lib/screens/cart_screen.dart"
 cart = cart_path.read_text(encoding="utf-8")
-old_cart = "onPressed: () => Navigator.pop(context),\n                icon: const Icon(Icons.storefront_outlined),"
-new_cart = "onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),\n                icon: const Icon(Icons.storefront_outlined),"
+old_cart = "onPressed: () => Navigator.pop(context),\\n                icon: const Icon(Icons.storefront_outlined),"
+new_cart = "onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),\\n                icon: const Icon(Icons.storefront_outlined),"
+context_aware_cart = "onPressed: onContinueShopping ??"
 if old_cart in cart:
     cart = cart.replace(old_cart, new_cart, 1)
-elif new_cart not in cart:
-    raise SystemExit("Could not safely locate the empty-cart navigation action.")
+elif new_cart in cart or context_aware_cart in cart:
+    # The dedicated cart patch already installed the safe context-aware
+    # behavior. Preserve it; do not overwrite its callback with popUntil.
+    pass
+else:
+    raise SystemExit("Could not safely locate a supported empty-cart navigation action.")
 cart_path.write_text(cart, encoding="utf-8")
 
 # Load all active bank accounts, let the customer choose one, and persist the
