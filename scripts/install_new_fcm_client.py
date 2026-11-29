@@ -50,6 +50,7 @@ class AstroFcmService {
   final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
   StreamSubscription<String>? _refreshSubscription;
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
+  StreamSubscription<AuthState>? _authSubscription;
   bool _initialized = false;
   String? _lastRegisteredUser;
 
@@ -73,6 +74,20 @@ class AstroFcmService {
     _foregroundSubscription = FirebaseMessaging.onMessage.listen(_showForeground);
     _refreshSubscription = FirebaseMessaging.instance.onTokenRefresh.listen((_) {
       unawaited(registerCurrentUser());
+    });
+
+    // Register on every authenticated session, not only from the account screen.
+    // This covers login, app relaunch with a saved session, and refreshed sessions.
+    _authSubscription = _db.auth.onAuthStateChange.listen((state) {
+      final event = state.event;
+      if (event == AuthChangeEvent.signedIn ||
+          event == AuthChangeEvent.initialSession ||
+          event == AuthChangeEvent.tokenRefreshed ||
+          event == AuthChangeEvent.userUpdated) {
+        Future<void>.delayed(const Duration(milliseconds: 700), () {
+          unawaited(registerCurrentUser());
+        });
+      }
     });
 
     _initialized = true;
@@ -99,6 +114,7 @@ class AstroFcmService {
       }, onConflict: 'fcm_token');
       _lastRegisteredUser = user.id;
       debugPrint('ASTRO_FCM: token registered for authenticated user');
+      debugPrint('ASTRO_FCM: package=ly.astromobile.store platform=${defaultTargetPlatform.name}');
     } catch (error, stack) {
       debugPrint('ASTRO_FCM_REGISTER_ERROR: $error');
       debugPrintStack(stackTrace: stack);
@@ -145,6 +161,7 @@ class AstroFcmService {
   Future<void> dispose() async {
     await _refreshSubscription?.cancel();
     await _foregroundSubscription?.cancel();
+    await _authSubscription?.cancel();
     _initialized = false;
   }
 }
