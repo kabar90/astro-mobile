@@ -2208,3 +2208,59 @@ $("sendAdminNotificationTest")?.addEventListener("click", async () => {
   }
 });
 
+// ========================================
+// إرسال إشعار عام إلى عملاء ASTRO MOBILE
+// ========================================
+
+$("sendCustomerNotification")?.addEventListener("click", async () => {
+  const button = $("sendCustomerNotification");
+  const status = $("customerNotificationMsg");
+  const title = $("customerNotificationTitle")?.value?.trim() || "";
+  const body = $("customerNotificationBody")?.value?.trim() || "";
+
+  if (!currentUser) {
+    if (status) status.textContent = "انتهت جلسة المدير. سجّل الدخول مجدداً.";
+    return;
+  }
+  if (!title || !body) {
+    if (status) status.textContent = "اكتب عنوان الإشعار ونص الرسالة أولاً.";
+    return;
+  }
+  if (title.length > 80 || body.length > 240) {
+    if (status) status.textContent = "العنوان 80 حرفاً كحد أقصى والرسالة 240 حرفاً.";
+    return;
+  }
+  const confirmed = window.confirm(
+    "سيتم إرسال هذا الإشعار إلى جميع العملاء الذين لديهم أجهزة مسجلة في التطبيق.\n\nالعنوان: " +
+    title + "\nالرسالة: " + body + "\n\nهل تؤكد الإرسال؟"
+  );
+  if (!confirmed) return;
+
+  button.disabled = true;
+  if (status) status.textContent = "جارٍ إرسال الإشعار للعملاء، يرجى عدم إغلاق الصفحة...";
+  try {
+    const { data, error } = await supabase.functions.invoke("astro-fcm-send", {
+      body: { action: "send_broadcast", title, body }
+    });
+    if (error) throw new Error(error.message || "تعذر الاتصال بخدمة الإشعارات.");
+    if (!data?.success) throw new Error(data?.detail || data?.error || "لم يتم إرسال الإشعار.");
+    if (status) status.textContent =
+      "اكتمل الإرسال. العملاء: " + data.recipients +
+      "، الأجهزة التي وصلها قبول FCM: " + data.push_sent +
+      "، الأجهزة الفاشلة: " + data.push_failed + ".";
+    $("customerNotificationTitle").value = "";
+    $("customerNotificationBody").value = "";
+    await loadAdminNotificationHistory();
+  } catch (error) {
+    console.error("Customer broadcast failed:", error);
+    if (status) status.textContent = "فشل الإرسال: " + (error.message || error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.querySelector('[data-view="sendNotifications"]')?.addEventListener("click", () => {
+  document.querySelectorAll("#dash > .card").forEach(section => section.classList.add("hide"));
+  $("sendNotifications")?.classList.remove("hide");
+});
+
