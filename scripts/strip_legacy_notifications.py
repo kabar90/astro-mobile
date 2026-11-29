@@ -18,7 +18,7 @@ def edit(path, transform, allow_unchanged=False):
 # main.dart: remove FCM startup only; retain analytics startup.
 def main_edit(s):
     s = s.replace("import 'services/notification_service.dart';\n", "")
-    s = re.sub(r"\n  try \{\n    await NotificationService\.instance\.initialize\(\)\n        \.timeout\(const Duration\(seconds: 12\)\);\n  \} catch \(e\) \{\n    debugPrint\('ASTRO notifications initialization continues in background: \$e'\);\n  \}\n", "\n", s, count=1)
+    s, _ = re.subn(r"\n  try \{\n    await NotificationService\.instance\.initialize\(\);\n  \} catch \(e\) \{\n    debugPrint\('ASTRO notifications initialization failed: \$e'\);\n  \}\n", "\n", s, count=1)
     return s
 edit("lib/main.dart", main_edit)
 
@@ -42,7 +42,7 @@ edit("lib/screens/account_screen.dart", account_edit, allow_unchanged=True)
 for rel in ["lib/screens/checkout_screen.dart", "lib/screens/bank_transfer_screen.dart"]:
     def checkout_edit(s):
         s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
-        s, n = re.subn(r"\n\s*unawaited\(NotificationService\.instance\.bindCurrentCustomerPhone\([\s\S]*?\}\)\);", "", s)
+        s = re.sub(r"\n\s*await NotificationService\.instance\.bindCurrentCustomerPhone\([^\n]*\);", "", s)
         if "unawaited(" not in s and "import 'dart:async';" in s:
             s = s.replace("import 'dart:async';\n", "")
         return s
