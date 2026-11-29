@@ -231,6 +231,13 @@ jobs:
           grep -q "BundleDetailsScreen(" astro_mobile/lib/screens/home_screen.dart
           echo "All featured offers use consistent cards, bundle images have a product-image fallback, and homepage navigation opens bundle details before checkout."
 
+      - name: Fix empty-cart Continue Shopping navigation
+        run: |
+          set -e
+          python3 scripts/patch_empty_cart_navigation.py
+          grep -Fq "Navigator.of(context).popUntil((route) => route.isFirst)" astro_mobile/lib/screens/cart_screen.dart
+          echo "Empty-cart Continue Shopping returns to the store root route."
+
       - name: Show original and bundle prices on homepage bundle cards
         run: |
           set -e
