@@ -72,8 +72,8 @@ class AstroFcmService {
     );
 
     _foregroundSubscription = FirebaseMessaging.onMessage.listen(_showForeground);
-    _refreshSubscription = FirebaseMessaging.instance.onTokenRefresh.listen((_) {
-      unawaited(registerCurrentUser());
+    _refreshSubscription = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+      unawaited(registerCurrentUser(token: token));
     });
 
     // Register on every authenticated session, not only from the account screen.
@@ -96,28 +96,55 @@ class AstroFcmService {
     }
   }
 
-  Future<void> registerCurrentUser() async {
+  Future<void> registerCurrentUser({String? token}) async {
     final user = _db.auth.currentUser;
-    if (user == null) return;
-    try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token == null || token.length < 20) {
-        debugPrint('ASTRO_FCM: token unavailable');
+    if (user == null) {
+      debugPrint('ASTRO_FCM: skipped; no authenticated customer session');
+      return;
+    }
+
+    // Retry transient network/database failures. Registration is idempotent
+    // because fcm_token has a unique constraint and is upserted.
+    for (var attempt = 1; attempt <= 4; attempt++) {
+      try {
+        final currentUser = _db.auth.currentUser;
+        if (currentUser == null || currentUser.id != user.id) return;
+
+        final deviceToken = token ?? await FirebaseMessaging.instance.getToken();
+        if (deviceToken == null || deviceToken.length < 20) {
+          debugPrint('ASTRO_FCM: token unavailable (attempt $attempt)');
+          return;
+        }
+
+        await _db.from('astro_fcm_device_tokens').upsert({
+          'user_id': user.id,
+          'fcm_token': deviceToken,
+          'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
+          'app_package': 'ly.astromobile.store',
+          'device_label': defaultTargetPlatform.name,
+        }, onConflict: 'fcm_token');
+
+        // Confirm the row is visible to this authenticated user under RLS.
+        final confirmed = await _db.from('astro_fcm_device_tokens')
+            .select('id')
+            .eq('fcm_token', deviceToken)
+            .eq('user_id', user.id)
+            .maybeSingle();
+        if (confirmed == null) {
+          throw StateError('FCM token upsert was not visible after registration');
+        }
+
+        _lastRegisteredUser = user.id;
+        debugPrint('ASTRO_FCM_REGISTERED: user=${user.id} package=ly.astromobile.store platform=${defaultTargetPlatform.name}');
         return;
+      } catch (error, stack) {
+        debugPrint('ASTRO_FCM_REGISTER_ERROR attempt=$attempt: $error');
+        if (attempt == 4) {
+          debugPrintStack(stackTrace: stack);
+          return;
+        }
+        await Future<void>.delayed(Duration(seconds: attempt * 2));
       }
-      await _db.from('astro_fcm_device_tokens').upsert({
-        'user_id': user.id,
-        'fcm_token': token,
-        'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
-        'app_package': 'ly.astromobile.store',
-        'device_label': defaultTargetPlatform.name,
-      }, onConflict: 'fcm_token');
-      _lastRegisteredUser = user.id;
-      debugPrint('ASTRO_FCM: token registered for authenticated user');
-      debugPrint('ASTRO_FCM: package=ly.astromobile.store platform=${defaultTargetPlatform.name}');
-    } catch (error, stack) {
-      debugPrint('ASTRO_FCM_REGISTER_ERROR: $error');
-      debugPrintStack(stackTrace: stack);
     }
   }
 
