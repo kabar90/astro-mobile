@@ -8,6 +8,7 @@ on:
       - ".github/workflows/build-play-release-from-main-source.yml"
       - "scripts/patch_home_notification_button.py"
       - "scripts/install_new_fcm_client.py"
+      - "scripts/patch_forced_app_update.py"
   workflow_dispatch:
 
 permissions:
@@ -46,6 +47,14 @@ jobs:
           echo "Approved source archive extracted; current APK patch sequence follows."
 
           python3 scripts/strip_legacy_notifications.py
+
+      - name: Install configurable mandatory app update gate
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_forced_app_update.py
+          grep -q "AstroUpdateGate(child: AstroMobileApp())" astro_mobile/lib/main.dart
+          grep -q "astro_app_update_policy" astro_mobile/lib/services/astro_update_gate.dart
+          echo "Mandatory update gate checks the remote minimum version and opens the Play Store when required."
 
       - name: Add searchable delivery city picker
         run: |
