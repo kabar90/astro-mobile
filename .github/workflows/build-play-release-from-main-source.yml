@@ -75,6 +75,9 @@ jobs:
           grep -q "onAuthStateChange.listen" astro_mobile/lib/services/notification_service.dart
           grep -q "Future<void> _registerCurrentDevice" astro_mobile/lib/services/notification_service.dart
           grep -q "setAutoInitEnabled(true)" astro_mobile/lib/services/notification_service.dart
+          grep -q "firebase_app_installations/firebase_app_installations.dart" astro_mobile/lib/services/notification_service.dart
+          grep -q "FirebaseInstallations.instance.delete()" astro_mobile/lib/services/notification_service.dart
+          grep -q "deleted Firebase Installation to recover FID" astro_mobile/lib/services/notification_service.dart
           grep -q "wait for Firebase initialization before requesting the native FCM token" astro_mobile/lib/services/notification_service.dart
           grep -q "cleared stale token after registration failure" astro_mobile/lib/services/notification_service.dart
           grep -q "bindCurrentCustomerPhone(_normalizedPhone())" astro_mobile/lib/screens/account_screen.dart
@@ -589,6 +592,14 @@ jobs:
           p.write_text(s.replace(m.group(0), new, 1))
           print(f"Set verified Google Play release version: {m.group(0).strip()} -> {new}")
           PY
+
+      - name: Add Firebase Installations recovery support
+        working-directory: astro_mobile
+        run: |
+          set -euo pipefail
+          flutter pub add firebase_app_installations
+          grep -q "firebase_app_installations:" pubspec.yaml
+          echo "Firebase Installations plugin added for safe FID recovery."
 
       - name: Resolve Dart dependencies
         working-directory: astro_mobile
