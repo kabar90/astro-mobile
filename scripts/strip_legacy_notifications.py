@@ -47,7 +47,7 @@ for rel in ["lib/screens/checkout_screen.dart", "lib/screens/bank_transfer_scree
         if "unawaited(" not in s and "import 'dart:async';" in s:
             s = s.replace("import 'dart:async';\n", "")
         return s
-    edit(rel, checkout_edit)
+    edit(rel, checkout_edit, allow_unchanged=True)
 
 # Remove notification-only packages; keep shared_preferences because analytics/cart/catalogue use it.
 def pubspec_edit(s):
