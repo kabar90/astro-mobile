@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/build-play-release-from-main-source.yml"
       - "scripts/patch_home_notification_button.py"
+      - "scripts/install_new_fcm_client.py"
   workflow_dispatch:
 
 permissions:
@@ -281,6 +282,8 @@ jobs:
           python3 scripts/install_new_fcm_client.py
           grep -q "AstroFcmService.instance.initialize()" astro_mobile/lib/main.dart
           grep -q "registerCurrentUser()" astro_mobile/lib/screens/account_screen.dart
+          grep -q "_db.auth.onAuthStateChange.listen" astro_mobile/lib/services/astro_fcm_service.dart
+          grep -q "AuthChangeEvent.signedIn" astro_mobile/lib/services/astro_fcm_service.dart
           test -s astro_mobile/android/app/google-services.json
           echo "New FCM client integration and package-specific Firebase config verified."
 
