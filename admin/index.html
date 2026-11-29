@@ -56,6 +56,7 @@
     <button data-view="bank">بيانات التحويل المصرفي</button>
     <button data-view="analytics">إحصائيات التطبيق</button>
     <button data-view="history">سجل الإشعارات</button>
+    <button data-view="sendNotifications">إرسال إشعارات للعملاء</button>
   </nav>
 
   <!-- المنتجات -->
@@ -560,6 +561,18 @@
     <p id="analyticsMsg" role="status"></p>
   </section>
 
+  <!-- إرسال إشعارات للعملاء -->
+  <section id="sendNotifications" class="card hide">
+    <h2>إرسال إشعارات للعملاء</h2>
+    <p>إرسال إشعار إلى العملاء الذين لديهم جهاز مسجل في تطبيق ASTRO MOBILE.</p>
+    <label for="customerNotificationTitle">عنوان الإشعار</label>
+    <input id="customerNotificationTitle" type="text" maxlength="80" placeholder="مثال: عروض ASTRO MOBILE الجديدة">
+    <label for="customerNotificationBody">نص الإشعار</label>
+    <textarea id="customerNotificationBody" rows="4" maxlength="240" placeholder="اكتب رسالة مختصرة للعملاء"></textarea>
+    <p id="customerNotificationMsg" role="status">لن يتم الإرسال إلا بعد تأكيدك.</p>
+    <button id="sendCustomerNotification" type="button">إرسال إلى العملاء</button>
+  </section>
+
   <!-- سجل الإشعارات -->
   <section id="history" class="card hide">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
@@ -587,7 +600,7 @@
 
 </main>
 
-<script type="module" src="app.js?v=notification-history-test-20261129-2"></script>
+<script type="module" src="app.js?v=customer-notifications-20261129-1"></script>
 <script type="module" src="bank-accounts.js?v=20261128-1"></script>
 <script type="module" src="home-sections.js?v=20261117-1"></script>
 <script type="module" src="offers.js?v=product-search-20261126-1"></script>
