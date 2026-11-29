@@ -33,7 +33,7 @@ edit("lib/screens/home_screen.dart", home_edit)
 
 # Remove notification binding from account login/register without changing authentication.
 def account_edit(s):
-    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
+        s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
     pattern = r"\n\s*// Read the phone from the authenticated Supabase user\.[\s\S]*?\n\s*if \(mounted\) setState\(\(\) \{\}\);"
     s, n = re.subn(pattern, "\n      if (mounted) setState(() {});", s, count=1)
     if n != 1: raise SystemExit("Account notification-binding block not found.")
