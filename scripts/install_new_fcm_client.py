@@ -209,12 +209,12 @@ if manifest.exists():
         manifest.write_text(s)
 
 # Require Firebase client config from GitHub Actions secret; never store it in the repository.
-encoded = os.environ.get("GOOGLE_SERVICES_JSON_BASE64", "")
-if not encoded:
-    raise SystemExit("GOOGLE_SERVICES_JSON_BASE64 secret is required for the Android build.")
-raw = base64.b64decode(encoded, validate=True)
+raw_text = os.environ.get("GOOGLE_SERVICES_JSON", "")
+if not raw_text:
+    raise SystemExit("GOOGLE_SERVICES_JSON secret is required for the Android build.")
+raw = raw_text.encode("utf-8")
 import json
-config = json.loads(raw)
+config = json.loads(raw_text)
 if config.get("project_info", {}).get("project_id") != "astro-mobile-notifications":
     raise SystemExit("Firebase client config belongs to a different Firebase project.")
 clients = config.get("client", [])
