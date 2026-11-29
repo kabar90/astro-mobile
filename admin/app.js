@@ -2170,3 +2170,41 @@ document.querySelector('[data-view="history"]')?.addEventListener("click", async
   await loadAdminNotificationHistory();
 });
 
+// ========================================
+// إرسال إشعار اختباري لحساب المدير الحالي فقط
+// ========================================
+
+$("sendAdminNotificationTest")?.addEventListener("click", async () => {
+  const button = $("sendAdminNotificationTest");
+  const message = $("notificationHistoryMsg");
+  if (!currentUser) {
+    if (message) message.textContent = "يرجى تسجيل الدخول بحساب المدير أولاً.";
+    return;
+  }
+  if (!window.confirm("سيتم إرسال إشعار تشخيصي إلى حساب المدير المسجل حالياً فقط، ولن يُرسل إلى العملاء. هل تريد المتابعة؟")) return;
+
+  button.disabled = true;
+  if (message) message.textContent = "جارٍ إرسال إشعار اختباري إلى حساب المدير...";
+  try {
+    const { data, error } = await supabase.functions.invoke("astro-fcm-send", {
+      body: { action: "send_test" }
+    });
+    if (error) throw new Error(error.message || "تعذر الاتصال بخدمة الإشعارات.");
+    if (!data?.success) {
+      if (data?.inbox_saved) {
+        if (message) message.textContent = "تم حفظ الإشعار داخل سجل الحساب، لكن لم يصل إشعار الهاتف: " + (data.message || "لا يوجد جهاز مسجل لهذا الحساب.");
+      } else {
+        throw new Error(data?.detail || data?.error || "فشل إرسال الإشعار.");
+      }
+    } else if (message) {
+      message.textContent = "نجح إرسال الإشعار الاختباري إلى " + (data.push_sent || 0) + " جهاز تابع لحساب المدير.";
+    }
+    await loadAdminNotificationHistory();
+  } catch (error) {
+    console.error("Admin notification test failed:", error);
+    if (message) message.textContent = "فشل الاختبار: " + (error.message || error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
