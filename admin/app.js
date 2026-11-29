@@ -43,6 +43,66 @@ const setMessage = (id, message, error = false) => {
 
 let ordersRealtimeChannel = null;
 
+function refreshBrowserNotificationStatus() {
+  const status = $("browserNotificationStatus");
+  const button = $("enableBrowserNotifications");
+  if (!status || !button) return;
+  if (!("Notification" in window)) {
+    status.textContent = "هذا المتصفح لا يدعم إشعارات سطح المكتب.";
+    button.disabled = true;
+    return;
+  }
+  if (Notification.permission === "granted") {
+    status.textContent = "إشعارات المتصفح مفعّلة. ستصلك تنبيهات الطلبات الجديدة.";
+    button.textContent = "الإشعارات مفعّلة";
+    button.disabled = true;
+  } else if (Notification.permission === "denied") {
+    status.textContent = "تم حظر الإشعارات من إعدادات المتصفح. اسمح بها من إعدادات الموقع.";
+    button.textContent = "الإشعارات محظورة";
+    button.disabled = true;
+  } else {
+    status.textContent = "اضغط تفعيل واسمح للمتصفح بإرسال التنبيهات.";
+    button.textContent = "تفعيل إشعارات المتصفح";
+    button.disabled = false;
+  }
+}
+
+$("enableBrowserNotifications")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) {
+    refreshBrowserNotificationStatus();
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    refreshBrowserNotificationStatus();
+    if (permission === "granted") {
+      const testNotice = new Notification("ASTRO MOBILE", {
+        body: "تم تفعيل إشعارات المتصفح بنجاح.",
+        tag: "astro-browser-notification-test"
+      });
+      testNotice.onclick = () => window.focus();
+    }
+  } catch (error) {
+    const status = $("browserNotificationStatus");
+    if (status) status.textContent = "تعذر تفعيل الإشعارات: " + (error.message || error);
+  }
+});
+
+refreshBrowserNotificationStatus();
+
+function showBrowserNewOrderNotification(order) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const notice = new Notification("طلب جديد في ASTRO MOBILE", {
+    body: "طلب رقم " + order.id + " من " + (order.customer_name || "عميل"),
+    tag: "astro-new-order-" + order.id,
+    renotify: true
+  });
+  notice.onclick = () => {
+    window.focus();
+    notice.close();
+  };
+}
+
 function showNewOrderAlert(order) {
   let toast = document.getElementById("astroNewOrderToast");
   if (!toast) {
@@ -67,6 +127,7 @@ function subscribeToNewOrders() {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, async (payload) => {
       if (!currentUser || !payload?.new?.id) return;
       showNewOrderAlert(payload.new);
+      showBrowserNewOrderNotification(payload.new);
       await loadOrders(payload.new.id);
     })
     .subscribe((status) => {
