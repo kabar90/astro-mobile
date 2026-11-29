@@ -253,7 +253,7 @@ class NotificationService {
     required Object error,
   }) async {
     try {
-      final digits = phone.replaceAll(RegExp(r'\\D'), '');
+      final digits = phone.replaceAll(RegExp(r'\D'), '');
       await Supabase.instance.client.functions.invoke(
         'fcm-notifications',
         body: {
