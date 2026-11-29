@@ -5,13 +5,13 @@ root = Path("astro_mobile")
 if not (root / "pubspec.yaml").is_file():
     raise SystemExit("Flutter source not found; refusing to continue.")
 
-def edit(path, transform):
+def edit(path, transform, allow_unchanged=False):
     p = root / path
     if not p.is_file():
         raise SystemExit(f"Expected source file missing: {path}")
     old = p.read_text(encoding="utf-8")
     new = transform(old)
-    if new == old:
+    if new == old and not allow_unchanged:
         raise SystemExit(f"No expected notification block changed in {path}; refusing partial cleanup.")
     p.write_text(new, encoding="utf-8")
 
@@ -33,12 +33,10 @@ edit("lib/screens/home_screen.dart", home_edit)
 
 # Remove notification binding from account login/register without changing authentication.
 def account_edit(s):
-    print("BEGIN_ACCOUNT_SCREEN_SOURCE")
-    for number, line in enumerate(s.splitlines(), 1):
-        print(f"ACCOUNT {number}: {line}")
-    print("END_ACCOUNT_SCREEN_SOURCE")
-    raise SystemExit("Diagnostic stop: inspect exact account source before editing.")
-edit("lib/screens/account_screen.dart", account_edit)
+    # The current source already contains no FCM binding or notification import.
+    # Preserve the account/authentication screen byte-for-byte.
+    return s
+edit("lib/screens/account_screen.dart", account_edit, allow_unchanged=True)
 
 # Checkout paths: remove FCM calls only; order creation and cart handling remain intact.
 for rel in ["lib/screens/checkout_screen.dart", "lib/screens/bank_transfer_screen.dart", "lib/screens/bundle_checkout_screen.dart"]:
