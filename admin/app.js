@@ -41,6 +41,39 @@ const setMessage = (id, message, error = false) => {
 // التحقق من المدير وإدارة الجلسة
 // ========================================
 
+let ordersRealtimeChannel = null;
+
+function showNewOrderAlert(order) {
+  let toast = document.getElementById("astroNewOrderToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "astroNewOrderToast";
+    toast.setAttribute("role", "alert");
+    toast.style.cssText = "position:fixed;z-index:99999;top:18px;left:18px;right:18px;max-width:440px;margin:auto;background:#123b68;color:#fff;padding:14px 18px;border-radius:12px;box-shadow:0 8px 28px #0004;font-weight:700;direction:rtl";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = "طلب جديد من " + (order.customer_name || "عميل") + " — رقم الطلب #" + order.id;
+  toast.style.display = "block";
+  clearTimeout(window.astroNewOrderToastTimer);
+  window.astroNewOrderToastTimer = setTimeout(() => { toast.style.display = "none"; }, 9000);
+}
+
+function subscribeToNewOrders() {
+  if (ordersRealtimeChannel) {
+    supabase.removeChannel(ordersRealtimeChannel);
+    ordersRealtimeChannel = null;
+  }
+  ordersRealtimeChannel = supabase.channel("astro-admin-orders-live")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, async (payload) => {
+      if (!currentUser || !payload?.new?.id) return;
+      showNewOrderAlert(payload.new);
+      await loadOrders(payload.new.id);
+    })
+    .subscribe((status) => {
+      console.log("ASTRO orders realtime:", status);
+    });
+}
+
 async function showSession(session) {
   const user = session?.user;
 
@@ -64,9 +97,14 @@ async function showSession(session) {
       loadOrders(),
       loadDeliveryCities()
     ]);
+    subscribeToNewOrders();
 
   } else {
     currentUser = null;
+    if (ordersRealtimeChannel) {
+      supabase.removeChannel(ordersRealtimeChannel);
+      ordersRealtimeChannel = null;
+    }
 
     if (user) {
       await supabase.auth.signOut();
@@ -1638,9 +1676,21 @@ function renderOrderDetails(order) {
     saveStatus.disabled = true;
     statusMessage.textContent = "جارٍ حفظ حالة الطلب...";
     try {
-      const { error } = await supabase.from("orders").update({ status: statusSelect.value }).eq("id", order.id);
+      const newStatus = statusSelect.value;
+      const { error } = await supabase.from("orders").update({ status: newStatus }).eq("id", order.id);
       if (error) throw error;
-      statusMessage.textContent = "تم تحديث حالة الطلب بنجاح.";
+      statusMessage.textContent = "تم تحديث الحالة. جارٍ إرسال إشعار للعميل...";
+      const { data: notifyData, error: notifyError } = await supabase.functions.invoke("astro-fcm-send", {
+        body: { action: "send_order_status", order_id: Number(order.id) }
+      });
+      if (notifyError || !notifyData?.success) {
+        const reason = notifyError?.message || notifyData?.message || notifyData?.error || "تعذر إرسال إشعار الهاتف";
+        statusMessage.textContent = "تم تحديث الحالة، لكن تعذر إرسال إشعار الهاتف: " + reason;
+      } else if ((notifyData.push_sent || 0) > 0) {
+        statusMessage.textContent = "تم تحديث الحالة وإرسال إشعار إلى " + notifyData.push_sent + " جهاز للعميل.";
+      } else {
+        statusMessage.textContent = "تم تحديث الحالة وحفظ الإشعار داخل سجل العميل، لكن لا يوجد جهاز مسجل لاستقبال إشعار الهاتف.";
+      }
       await loadOrders(order.id);
     } catch (error) {
       statusMessage.textContent = `تعذر تحديث الحالة: ${error.message || error}`;
