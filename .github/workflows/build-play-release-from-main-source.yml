@@ -448,45 +448,34 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
+
           app = next((p for p in (Path("astro_mobile/android/app/build.gradle.kts"), Path("astro_mobile/android/app/build.gradle")) if p.exists()), None)
           if app is None:
               raise SystemExit("Generated Android app Gradle file not found.")
-          source = app.read_text()
+
+          lines = app.read_text().splitlines()
           kts = app.suffix == ".kts"
+          option = "isCoreLibraryDesugaringEnabled = true" if kts else "coreLibraryDesugaringEnabled true"
+          dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' if kts else "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
 
-          # Enable Java 8+ API desugaring in Android compile options.
-          if "isCoreLibraryDesugaringEnabled" not in source and "coreLibraryDesugaringEnabled" not in source:
-              marker = "compileOptions {"
-              if marker in source:
-                  pos = source.index(marker) + len(marker)
-                  setting = "\\n        isCoreLibraryDesugaringEnabled = true" if kts else "\\n        coreLibraryDesugaringEnabled true"
-                  source = source[:pos] + setting + source[pos:]
-              else:
-                  android = source.find("android {")
-                  if android < 0:
-                      raise SystemExit("Android Gradle block not found.")
-                  pos = android + len("android {")
-                  block = ("\\n    compileOptions {\\n        sourceCompatibility = JavaVersion.VERSION_17\\n        targetCompatibility = JavaVersion.VERSION_17\\n        isCoreLibraryDesugaringEnabled = true\\n    }\\n") if kts else ("\\n    compileOptions {\\n        sourceCompatibility JavaVersion.VERSION_17\\n        targetCompatibility JavaVersion.VERSION_17\\n        coreLibraryDesugaringEnabled true\\n    }\\n")
-                  source = source[:pos] + block + source[pos:]
+          if not any("isCoreLibraryDesugaringEnabled" in line or "coreLibraryDesugaringEnabled" in line for line in lines):
+              try:
+                  index = next(i for i, line in enumerate(lines) if line.strip() == "compileOptions {")
+              except StopIteration:
+                  raise SystemExit("compileOptions block not found in generated Android Gradle file.")
+              lines.insert(index + 1, "        " + option)
 
-          # Add the matching desugaring runtime dependency once.
-          dependency = "com.android.tools:desugar_jdk_libs:2.1.4"
-          if dependency not in source:
-              marker = "dependencies {"
-              pos = source.find(marker)
-              if pos < 0:
-                  source += "\\ndependencies {\\n    coreLibraryDesugaring(" + ('"' + dependency + '"' if kts else "'" + dependency + "'") + ")\\n}\\n"
-              else:
-                  pos += len(marker)
-                  line = '\\n    coreLibraryDesugaring("' + dependency + '")' if kts else "\\n    coreLibraryDesugaring '" + dependency + "'"
-                  source = source[:pos] + line + source[pos:]
+          if not any("desugar_jdk_libs:2.1.4" in line for line in lines):
+              try:
+                  index = next(i for i, line in enumerate(lines) if line.strip() == "dependencies {")
+                  lines.insert(index + 1, "    " + dependency)
+              except StopIteration:
+                  lines.extend(["", "dependencies {", "    " + dependency, "}"])
 
-          app.write_text(source)
+          app.write_text("\n".join(lines) + "\n")
           verify = app.read_text()
-          if "desugar_jdk_libs:2.1.4" not in verify:
-              raise SystemExit("Desugaring runtime dependency verification failed.")
-          if "isCoreLibraryDesugaringEnabled = true" not in verify and "coreLibraryDesugaringEnabled true" not in verify:
-              raise SystemExit("Core library desugaring compile option verification failed.")
+          if option not in verify or "desugar_jdk_libs:2.1.4" not in verify:
+              raise SystemExit("Core library desugaring verification failed.")
           print("Android core library desugaring enabled and dependency verified.")
           PY
 
