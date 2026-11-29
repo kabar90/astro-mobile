@@ -277,6 +277,16 @@ jobs:
           echo "App startup is independent of FCM token registration and analytics."
 
 
+      - name: Keep order confirmation independent from FCM registration
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_nonblocking_post_order_fcm.py
+          ! grep -n "await NotificationService.instance.bindCurrentCustomerPhone" astro_mobile/lib/screens/checkout_screen.dart astro_mobile/lib/screens/bank_transfer_screen.dart astro_mobile/lib/screens/bundle_checkout_screen.dart
+          grep -q "unawaited(NotificationService.instance.bindCurrentCustomerPhone" astro_mobile/lib/screens/checkout_screen.dart
+          grep -q "unawaited(NotificationService.instance.bindCurrentCustomerPhone" astro_mobile/lib/screens/bank_transfer_screen.dart
+          grep -q "unawaited(NotificationService.instance.bindCurrentCustomerPhone" astro_mobile/lib/screens/bundle_checkout_screen.dart
+          echo "Order confirmation no longer waits for FCM registration."
+
       - name: Enable multiple bank transfer accounts and safe empty-cart return
         run: |
           set -euo pipefail
