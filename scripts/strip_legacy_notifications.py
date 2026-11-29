@@ -33,7 +33,7 @@ edit("lib/screens/home_screen.dart", home_edit)
 
 # Remove notification binding from account login/register without changing authentication.
 def account_edit(s):
-    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['"];?\n", "\n", s)
+    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
     matches = [i for i, line in enumerate(s.splitlines(), 1) if "Notification" in line or "notification" in line.lower() or "Firebase" in line]
     if matches:
         lines = s.splitlines()
