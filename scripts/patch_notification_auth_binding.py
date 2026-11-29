@@ -22,14 +22,24 @@ if import_line not in text:
         raise SystemExit("Account screen import anchor not found")
     text = text.replace(anchor, anchor + "\n" + import_line, 1)
 
-registration = """      // FCM registration runs independently so login is never blocked.
-      unawaited(
-        NotificationService.instance
-            .bindCurrentCustomerPhone(_normalizedPhone())
-            .catchError((error) {
-          debugPrint('ASTRO_FCM_ACCOUNT_BIND_ERROR: $error');
-        }),
-      );
+registration = """      // Read the phone from the authenticated Supabase user. In login mode
+      // the phone TextField is hidden, so _normalizedPhone() would return
+      // only +218 and cause the Edge Function to reject device registration.
+      final authenticatedPhone =
+          _db.auth.currentUser?.userMetadata?['phone']?.toString().trim();
+      final phoneForFcm = (authenticatedPhone != null &&
+              authenticatedPhone.isNotEmpty)
+          ? authenticatedPhone
+          : (_isRegister ? _normalizedPhone() : '');
+      if (phoneForFcm.isNotEmpty) {
+        unawaited(
+          NotificationService.instance
+              .bindCurrentCustomerPhone(phoneForFcm)
+              .catchError((error) {
+            debugPrint('ASTRO_FCM_ACCOUNT_BIND_ERROR: $error');
+          }),
+        );
+      }
 """
 if "ASTRO_FCM_ACCOUNT_BIND_ERROR" not in text:
     anchor = "      if (mounted) setState(() {});"
