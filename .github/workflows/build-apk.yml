@@ -169,8 +169,9 @@ jobs:
         run: |
           set -e
           python3 scripts/patch_empty_cart_navigation.py
-          grep -Fq "Navigator.of(context).popUntil((route) => route.isFirst)" astro_mobile/lib/screens/cart_screen.dart
-          echo "Empty-cart Continue Shopping returns to the store root route."
+          grep -Fq "onPressed: onContinueShopping ??" astro_mobile/lib/screens/cart_screen.dart
+          grep -Fq "CartScreen(onContinueShopping: () => setState(() => nav = 0))" astro_mobile/lib/screens/home_screen.dart
+          echo "Empty-cart Continue Shopping returns to the store tab or root route according to how cart was opened."
 
       - name: Show multiple independently priced offer products in the app
         run: |
