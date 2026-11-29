@@ -54,7 +54,6 @@
     <button data-view="serviceInquiriesView">استفسارات الخدمات</button>
     <button data-view="delivery">مدن ورسوم التوصيل</button>
     <button data-view="bank">بيانات التحويل المصرفي</button>
-    <button data-view="notifications">إرسال إشعار للعملاء</button>
     <button data-view="analytics">إحصائيات التطبيق</button>
     <button data-view="history">سجل الإشعارات</button>
   </nav>
@@ -534,61 +533,6 @@
       <p>جارٍ تحميل إدارة الحسابات...</p>
     </div>
   </section>
-
-  <!-- إرسال الإشعارات -->
-  <section id="notifications" class="card hide">
-    <h2>إرسال إشعار للعملاء</h2>
-
-    <p>
-      اكتب عنوان الإشعار والرسالة، وسيصل الإشعار إلى الأجهزة المسجلة
-      حسب آلية الإرسال في النظام.
-    </p>
-
-    <form id="promoForm">
-      <label>عنوان الإشعار
-        <input id="promoTitle" type="text"
-          placeholder="مثال: عروض ASTRO MOBILE"
-          maxlength="100" required>
-      </label>
-
-      <label>نص الرسالة
-        <textarea id="promoBody"
-          placeholder="اكتب نص الإشعار هنا..."
-          rows="4" maxlength="500" required></textarea>
-      </label>
-
-      <button id="sendPromo" type="submit">
-        إرسال الإشعار لجميع العملاء
-      </button>
-
-      <p id="promoMsg" role="status"></p>
-    </form>
-
-    <hr>
-
-    <h2>إحصائيات الإشعارات</h2>
-
-    <div class="notification-stats">
-      <div class="stat-card">
-        <span>إجمالي الأجهزة</span>
-        <strong id="notifyTotal">—</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>الإشعارات المرسلة</span>
-        <strong id="notifySent">—</strong>
-      </div>
-
-      <div class="stat-card">
-        <span>الإشعارات الفاشلة</span>
-        <strong id="notifyFailed">—</strong>
-      </div>
-    </div>
-
-    <p id="notificationMsg" role="status"></p>
-  </section>
-
-
   <!-- إحصائيات التطبيق والتسويق -->
   <section id="analytics" class="card hide">
     <h2>إحصائيات ASTRO MOBILE</h2>
@@ -603,7 +547,7 @@
       <div class="stat-card"><span>تثبيتات / فتح أول مرة</span><strong id="anFirstOpens">—</strong></div>
       <div class="stat-card"><span>حسابات جديدة</span><strong id="anAccounts">—</strong></div>
       <div class="stat-card"><span>طلبات مسجلة</span><strong id="anOrders">—</strong></div>
-      <div class="stat-card"><span>أجهزة إشعارات Android</span><strong id="anDevices">—</strong></div>
+      <div class="stat-card"><span>أجهزة إشعارات Android</span><strong id="anOrders">—</strong></div>
     </div>
     <h3>آخر 7 أيام</h3>
     <div class="analytics-grid">
@@ -616,19 +560,6 @@
     <p id="analyticsMsg" role="status"></p>
   </section>
 
-  <!-- سجل الإشعارات -->
-  <section id="history" class="card hide">
-    <h2>سجل الإشعارات</h2>
-
-    <button id="refreshHistory" type="button">
-      تحديث سجل الإشعارات
-    </button>
-
-    <div id="notificationHistory">
-      جارٍ تحميل سجل الإشعارات...
-    </div>
-  </section>
-
 </section>
 
 <footer>ASTRO MOBILE · ليبيا</footer>
@@ -639,7 +570,6 @@
 <script type="module" src="bank-accounts.js?v=20261128-1"></script>
 <script type="module" src="home-sections.js?v=20261117-1"></script>
 <script type="module" src="offers.js?v=product-search-20261126-1"></script>
-<script type="module" src="notifications.js"></script>
 <script type="module" src="password-reset.js"></script>
 <script type="module" src="product-inquiries.js?v=20261122-4"></script>
 <script type="module" src="service-inquiries.js?v=20261122-2"></script>
