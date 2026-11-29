@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - ".github/workflows/build-play-release-from-main-source.yml"
+      - "scripts/patch_home_notification_button.py"
   workflow_dispatch:
 
 permissions:
@@ -289,7 +290,9 @@ jobs:
           python3 scripts/patch_home_notification_button.py
           grep -q "tooltip: 'الإشعارات'" astro_mobile/lib/screens/home_screen.dart
           grep -q "AstroNotificationsCenterScreen" astro_mobile/lib/screens/home_screen.dart
-          grep -q "backgroundColor: const Color(0xFF050B20)" scripts/patch_home_notification_button.py
+          grep -q "from('astro_notifications')" astro_mobile/lib/screens/home_screen.dart
+          grep -q "is_read': true" scripts/patch_home_notification_button.py
+          grep -q "backgroundColor: _background" astro_mobile/lib/screens/home_screen.dart
           grep -q "color: const Color(0xFFFFFFFF)" scripts/patch_home_notification_button.py
           echo "Notification bell, destination screen, and readable dark notification theme verified before build."
 
