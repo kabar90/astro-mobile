@@ -256,7 +256,7 @@ jobs:
 
       - name: Install new Firebase Cloud Messaging client
         env:
-          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           set -euo pipefail
           python3 scripts/install_new_fcm_client.py
