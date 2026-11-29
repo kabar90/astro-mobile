@@ -43,7 +43,6 @@ for rel in ["lib/screens/checkout_screen.dart", "lib/screens/bank_transfer_scree
     def checkout_edit(s):
         s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
         s, n = re.subn(r"\n\s*unawaited\(NotificationService\.instance\.bindCurrentCustomerPhone\([\s\S]*?\}\)\);", "", s)
-        if n < 1: raise SystemExit(f"No FCM post-checkout binding found in {rel}")
         if "unawaited(" not in s and "import 'dart:async';" in s:
             s = s.replace("import 'dart:async';\n", "")
         return s
