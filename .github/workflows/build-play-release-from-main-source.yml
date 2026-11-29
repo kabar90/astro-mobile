@@ -283,6 +283,14 @@ jobs:
           test -s astro_mobile/android/app/google-services.json
           echo "New FCM client integration and package-specific Firebase config verified."
 
+      - name: Add real in-app notification shortcut and center
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_home_notification_button.py
+          grep -q "tooltip: 'الإشعارات'" astro_mobile/lib/screens/home_screen.dart
+          grep -q "AstroNotificationsCenterScreen" astro_mobile/lib/screens/home_screen.dart
+          echo "Notification shortcut and destination screen verified in extracted Flutter source."
+
       - name: Inspect homepage header anchors for notification button
         run: |
           python3 - <<'PY'
