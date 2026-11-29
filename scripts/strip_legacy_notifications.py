@@ -33,45 +33,18 @@ edit("lib/screens/home_screen.dart", home_edit)
 
 # Remove notification binding from account login/register without changing authentication.
 def account_edit(s):
-    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];?\n", "\n", s)
-    # Remove the FCM bind call itself, regardless of whether it is awaited or
-    # wrapped in unawaited(). Keep the surrounding Supabase auth flow intact.
-    token = "NotificationService.instance.bindCurrentCustomerPhone("
-    count = 0
-    while token in s:
-        pos = s.index(token)
-        line_start = s.rfind("\n", 0, pos) + 1
-        prefix = s[line_start:pos]
-        call_start = pos
-        wrapper = "unawaited("
-        if prefix.rstrip().endswith(wrapper):
-            call_start = line_start + prefix.rfind(wrapper)
-        elif prefix.rstrip().endswith("await "):
-            call_start = line_start + prefix.rfind("await ")
-        # Balance parentheses from the NotificationService call, then include
-        # the optional unawaited wrapper and trailing semicolon.
-        open_pos = s.index("(", pos)
-        depth = 0
-        close_pos = None
-        for i in range(open_pos, len(s)):
-            if s[i] == "(":
-                depth += 1
-            elif s[i] == ")":
-                depth -= 1
-                if depth == 0:
-                    close_pos = i
-                    break
-        if close_pos is None:
-            raise SystemExit("Unclosed account notification call.")
-        finish = close_pos + 1
-        if s[finish:finish+1] == ")":
-            finish += 1
-        if s[finish:finish+1] == ";":
-            finish += 1
-        s = s[:call_start] + s[finish:]
-        count += 1
-    if count != 1:
-        raise SystemExit(f"Expected exactly one account FCM binding call, found {count}.")
+    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['"];?\n", "\n", s)
+    matches = [i for i, line in enumerate(s.splitlines(), 1) if "Notification" in line or "notification" in line.lower() or "Firebase" in line]
+    if matches:
+        lines = s.splitlines()
+        print("ACCOUNT_NOTIFICATION_CONTEXT:")
+        for n in matches:
+            lo, hi = max(1, n - 3), min(len(lines), n + 3)
+            print(f"--- lines {lo}-{hi} ---")
+            for k in range(lo, hi + 1):
+                print(f"{k}: {lines[k-1]}")
+    if matches:
+        raise SystemExit("Account notification references need exact inspection before safe removal.")
     return s
 edit("lib/screens/account_screen.dart", account_edit)
 
