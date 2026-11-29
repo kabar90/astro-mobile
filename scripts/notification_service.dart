@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -43,6 +44,7 @@ class NotificationService {
   String? _phone;
   String? _registeredToken;
   bool _initialized = false;
+  bool _installationResetAttempted = false;
 
   Future<void> initialize() {
     if (_initialized) return Future<void>.value();
@@ -207,15 +209,24 @@ class NotificationService {
         debugPrint('ASTRO_FCM_REGISTER_ATTEMPT_$attempt: $error');
         debugPrintStack(stackTrace: stack);
 
-        // A package rename or stale Firebase Installation can leave the
-        // Android Messaging registration unusable. Clear it once, then let
-        // Firebase create a fresh installation/token on the next attempt.
-        if (attempt == 1 && token == null && currentToken == null) {
+        // Firebase can reject a duplicated/restored Installation ID (FID)
+        // during FCM token creation. Deleting the local Firebase Installation
+        // forces this app instance to obtain a fresh FID on the next attempt.
+        // Do this once only, and only for the native FCM registration failure.
+        final errorText = error.toString();
+        final isFcmRegistrationFailure =
+            errorText.contains('FCM Registration failed') ||
+            errorText.contains('Invalid argument for the given fid');
+        if (!_installationResetAttempted &&
+            token == null &&
+            currentToken == null &&
+            isFcmRegistrationFailure) {
+          _installationResetAttempted = true;
           try {
-            await FirebaseMessaging.instance.deleteToken();
-            debugPrint('ASTRO_FCM: cleared stale token after registration failure');
+            await FirebaseInstallations.instance.delete();
+            debugPrint('ASTRO_FCM: deleted Firebase Installation to recover FID');
           } catch (resetError) {
-            debugPrint('ASTRO_FCM_TOKEN_RESET_ERROR: $resetError');
+            debugPrint('ASTRO_FCM_FID_RESET_ERROR: $resetError');
           }
         }
 
