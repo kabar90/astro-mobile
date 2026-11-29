@@ -43,21 +43,34 @@ const setMessage = (id, message, error = false) => {
 
 let ordersRealtimeChannel = null;
 
+let astroAdminServiceWorker = null;
+
+async function prepareAdminNotificationWorker() {
+  if (!("serviceWorker" in navigator)) throw new Error("متصفحك لا يدعم خدمة إشعارات الخلفية.");
+  astroAdminServiceWorker = await navigator.serviceWorker.register("./astro-admin-sw.js", { scope: "./" });
+  await navigator.serviceWorker.ready;
+  return astroAdminServiceWorker;
+}
+
 function refreshBrowserNotificationStatus() {
   const status = $("browserNotificationStatus");
   const button = $("enableBrowserNotifications");
   if (!status || !button) return;
+  if (!window.isSecureContext) {
+    status.textContent = "يلزم فتح لوحة التحكم عبر HTTPS لتفعيل الإشعارات.";
+    return;
+  }
   if (!("Notification" in window)) {
-    status.textContent = "هذا المتصفح لا يدعم إشعارات سطح المكتب.";
+    status.textContent = "هذا المتصفح لا يدعم إشعارات المتصفح.";
     button.disabled = true;
     return;
   }
   if (Notification.permission === "granted") {
-    status.textContent = "إشعارات المتصفح مفعّلة. ستصلك تنبيهات الطلبات الجديدة.";
-    button.textContent = "الإشعارات مفعّلة";
-    button.disabled = true;
+    status.textContent = "تم السماح بالإشعارات. جارٍ تجهيز إشعارات الخلفية...";
+    button.textContent = "تجهيز الإشعارات";
+    button.disabled = false;
   } else if (Notification.permission === "denied") {
-    status.textContent = "تم حظر الإشعارات من إعدادات المتصفح. اسمح بها من إعدادات الموقع.";
+    status.textContent = "الإشعارات محظورة لهذا الموقع. افتح إعدادات الموقع في Chrome واسمح بالإشعارات.";
     button.textContent = "الإشعارات محظورة";
     button.disabled = true;
   } else {
@@ -68,39 +81,56 @@ function refreshBrowserNotificationStatus() {
 }
 
 $("enableBrowserNotifications")?.addEventListener("click", async () => {
-  if (!("Notification" in window)) {
-    refreshBrowserNotificationStatus();
-    return;
-  }
+  const button = $("enableBrowserNotifications");
+  const status = $("browserNotificationStatus");
+  if (button) button.disabled = true;
+  if (status) status.textContent = "جارٍ طلب إذن الإشعارات...";
   try {
-    const permission = await Notification.requestPermission();
-    refreshBrowserNotificationStatus();
-    if (permission === "granted") {
-      const testNotice = new Notification("ASTRO MOBILE", {
-        body: "تم تفعيل إشعارات المتصفح بنجاح.",
-        tag: "astro-browser-notification-test"
-      });
-      testNotice.onclick = () => window.focus();
+    if (!("Notification" in window)) throw new Error("المتصفح لا يدعم الإشعارات.");
+    let permission = Notification.permission;
+    if (permission === "default") permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      refreshBrowserNotificationStatus();
+      if (status && permission !== "denied") status.textContent = "لم يتم منح إذن الإشعارات.";
+      return;
+    }
+    const registration = await prepareAdminNotificationWorker();
+    await registration.showNotification("ASTRO MOBILE", {
+      body: "تم تفعيل إشعارات لوحة التحكم بنجاح.",
+      tag: "astro-admin-notification-test",
+      icon: "./astro-logo.jpg",
+      dir: "rtl",
+      lang: "ar"
+    });
+    if (status) status.textContent = "تم تفعيل إشعارات المتصفح بنجاح. ستصلك تنبيهات الطلبات الجديدة.";
+    if (button) {
+      button.textContent = "الإشعارات مفعّلة";
+      button.disabled = true;
     }
   } catch (error) {
-    const status = $("browserNotificationStatus");
-    if (status) status.textContent = "تعذر تفعيل الإشعارات: " + (error.message || error);
+    if (status) status.textContent = "تعذر التفعيل: " + (error?.message || String(error));
+    if (button) button.disabled = false;
+    console.error("ASTRO browser notification setup failed:", error);
   }
 });
 
 refreshBrowserNotificationStatus();
 
-function showBrowserNewOrderNotification(order) {
+async function showBrowserNewOrderNotification(order) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  const notice = new Notification("طلب جديد في ASTRO MOBILE", {
-    body: "طلب رقم " + order.id + " من " + (order.customer_name || "عميل"),
-    tag: "astro-new-order-" + order.id,
-    renotify: true
-  });
-  notice.onclick = () => {
-    window.focus();
-    notice.close();
-  };
+  try {
+    const registration = astroAdminServiceWorker || await prepareAdminNotificationWorker();
+    await registration.showNotification("طلب جديد في ASTRO MOBILE", {
+      body: "طلب رقم " + order.id + " من " + (order.customer_name || "عميل"),
+      tag: "astro-new-order-" + order.id,
+      renotify: true,
+      icon: "./astro-logo.jpg",
+      dir: "rtl",
+      lang: "ar"
+    });
+  } catch (error) {
+    console.error("ASTRO new-order browser notification failed:", error);
+  }
 }
 
 function showNewOrderAlert(order) {
