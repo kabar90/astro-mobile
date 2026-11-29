@@ -73,6 +73,10 @@ jobs:
           grep -q "Future<void> _bindFromCurrentUser()" astro_mobile/lib/services/notification_service.dart
           grep -q "onAuthStateChange.listen" astro_mobile/lib/services/notification_service.dart
           grep -q "Future<void> _registerCurrentDevice" astro_mobile/lib/services/notification_service.dart
+          grep -q "final authenticatedPhone" astro_mobile/lib/screens/account_screen.dart
+          grep -q "bindCurrentCustomerPhone(phoneForFcm)" astro_mobile/lib/screens/account_screen.dart
+          grep -q "Future<void> _reportRegistrationFailure" astro_mobile/lib/services/notification_service.dart
+          grep -q "'action': 'diagnostic'" astro_mobile/lib/services/notification_service.dart
           grep -q "setAutoInitEnabled(true)" astro_mobile/lib/services/notification_service.dart
           grep -q "firebase_app_installations/firebase_app_installations.dart" astro_mobile/lib/services/notification_service.dart
           grep -q "FirebaseInstallations.instance.delete()" astro_mobile/lib/services/notification_service.dart
