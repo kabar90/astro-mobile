@@ -34,7 +34,8 @@ jobs:
 
       - name: Generate Android Flutter project
         run: |
-          flutter create --platforms=android --org ly.astromobile --project-name admin admin_app
+          flutter create --platforms=android --org ly.astromobile --project-name admin /tmp/astro_admin_shell
+          cp -R /tmp/astro_admin_shell/android admin_app/android
           cp admin_app/google-services.json admin_app/android/app/google-services.json
 
       - name: Configure Firebase Gradle plugin
