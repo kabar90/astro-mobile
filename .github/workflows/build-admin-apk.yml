@@ -1,0 +1,57 @@
+name: Build ASTRO MOBILE Admin APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'admin_app/**'
+      - '.github/workflows/build-admin-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-admin-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android Flutter project
+        run: |
+          flutter create --platforms=android --org ly.astromobile --project-name admin admin_app
+          cp admin_app/google-services.json admin_app/android/app/google-services.json
+
+      - name: Configure Firebase Gradle plugin
+        working-directory: admin_app
+        run: |
+          sed -i '/plugins {/a\    id("com.google.gms.google-services") version "4.4.2" apply false' android/settings.gradle.kts
+          sed -i '/id("com.android.application")/a\    id("com.google.gms.google-services")' android/app/build.gradle.kts
+
+      - name: Resolve dependencies and build
+        working-directory: admin_app
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: astro-mobile-admin-apk
+          path: admin_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
