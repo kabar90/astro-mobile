@@ -2089,3 +2089,84 @@ if (initialError) {
 } else {
   await showSession(initial.session);
 }
+
+// ========================================
+// سجل إشعارات العملاء في لوحة المدير
+// ========================================
+
+async function loadAdminNotificationHistory() {
+  const message = $("notificationHistoryMsg");
+  const tbody = $("notificationHistoryRows");
+  const button = $("refreshNotificationHistory");
+  if (!tbody || !currentUser) {
+    if (message) message.textContent = "يرجى تسجيل الدخول بحساب المدير.";
+    return;
+  }
+
+  if (button) button.disabled = true;
+  if (message) message.textContent = "جارٍ تحميل سجل الإشعارات...";
+  tbody.replaceChildren();
+
+  try {
+    const { data, error } = await supabase
+      .from("astro_notifications")
+      .select("id,user_id,title,body,notification_type,is_read,created_at,delivery_status")
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 7;
+      cell.textContent = "لا توجد إشعارات محفوظة حتى الآن.";
+      row.appendChild(cell);
+      tbody.appendChild(row);
+      if (message) message.textContent = "السجل فارغ حالياً.";
+      return;
+    }
+
+    for (const item of data) {
+      const row = document.createElement("tr");
+      const values = [
+        item.created_at ? new Date(item.created_at).toLocaleString("ar-LY") : "—",
+        item.user_id ? String(item.user_id).slice(0, 8) + "…" : "—",
+        item.title || "—",
+        item.body || "—",
+        item.notification_type || "—",
+        item.delivery_status || "—",
+        item.is_read ? "مقروء" : "غير مقروء"
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        cell.style.padding = "10px";
+        cell.style.borderBottom = "1px solid #e5e7eb";
+        row.appendChild(cell);
+      }
+      tbody.appendChild(row);
+    }
+    if (message) message.textContent = `تم تحميل ${data.length} إشعاراً. يتم عرض أحدث 200 سجل كحد أقصى.`;
+  } catch (error) {
+    console.error("Notification history load failed:", error);
+    if (message) message.textContent = "تعذر تحميل السجل: " + (error.message || error);
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.textContent = "حدث خطأ أثناء تحميل سجل الإشعارات.";
+    row.appendChild(cell);
+    tbody.appendChild(row);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+$("refreshNotificationHistory")?.addEventListener("click", loadAdminNotificationHistory);
+
+document.querySelector('[data-view="history"]')?.addEventListener("click", async () => {
+  document.querySelectorAll("#dash > .card").forEach(section => section.classList.add("hide"));
+  $("history")?.classList.remove("hide");
+  await loadAdminNotificationHistory();
+});
+
