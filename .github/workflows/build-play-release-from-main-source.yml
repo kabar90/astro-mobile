@@ -43,6 +43,8 @@ jobs:
           sed -n '1,100p' astro_mobile/pubspec.yaml
           echo "Approved source archive extracted; current APK patch sequence follows."
 
+          python3 scripts/strip_legacy_notifications.py
+
       - name: Add searchable delivery city picker
         run: |
           set -e
@@ -67,7 +69,7 @@ jobs:
           grep -q "static Stream<List<StoreCategory>> watchCategories()" astro_mobile/lib/services/product_repository.dart
           echo "Offline-first product and category catalogue patch applied."
 
-      - name: Bind Firebase notifications automatically to signed-in customers
+
         run: |
           set -e
           python3 scripts/patch_notification_auth_binding.py
@@ -269,7 +271,7 @@ jobs:
           test -f astro_mobile/lib/services/astro_analytics_service.dart
           echo "First-open and install attribution tracking applied."
 
-      - name: Launch app without waiting for Firebase Messaging
+
         run: |
           set -e
           python3 scripts/patch_nonblocking_firebase_startup.py
@@ -288,7 +290,7 @@ jobs:
           echo "App startup is independent of FCM token registration and analytics."
 
 
-      - name: Keep order confirmation independent from FCM registration
+
         run: |
           set -euo pipefail
           python3 scripts/patch_nonblocking_post_order_fcm.py
@@ -408,7 +410,7 @@ jobs:
           print("Pinned AGP 8.11.1 / Gradle 8.13; application ID ly.astromobile.store.")
           PY
 
-      - name: Configure Firebase and Android notification dependencies
+
         shell: bash
         run: |
           set -euo pipefail
@@ -599,7 +601,7 @@ jobs:
           print(f"Set verified Google Play release version: {m.group(0).strip()} -> {new}")
           PY
 
-      - name: Add Firebase Installations recovery support
+
         working-directory: astro_mobile
         run: |
           set -euo pipefail
