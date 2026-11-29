@@ -560,13 +560,33 @@
     <p id="analyticsMsg" role="status"></p>
   </section>
 
+  <!-- سجل الإشعارات -->
+  <section id="history" class="card hide">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <h2>سجل الإشعارات</h2>
+      <button id="refreshNotificationHistory" type="button">تحديث السجل</button>
+    </div>
+    <p>عرض آخر الإشعارات المحفوظة في التطبيق، مع حالة الإرسال والقراءة والعميل المستهدف.</p>
+    <p id="notificationHistoryMsg" role="status">اضغط «تحديث السجل» لعرض البيانات.</p>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:680px">
+        <thead>
+          <tr><th>التاريخ</th><th>العميل</th><th>العنوان</th><th>الرسالة</th><th>النوع</th><th>الإرسال</th><th>القراءة</th></tr>
+        </thead>
+        <tbody id="notificationHistoryRows">
+          <tr><td colspan="7">لا توجد بيانات معروضة بعد.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
 </section>
 
 <footer>ASTRO MOBILE · ليبيا</footer>
 
 </main>
 
-<script type="module" src="app.js?v=orders-detail-20261126"></script>
+<script type="module" src="app.js?v=notification-history-20261129-1"></script>
 <script type="module" src="bank-accounts.js?v=20261128-1"></script>
 <script type="module" src="home-sections.js?v=20261117-1"></script>
 <script type="module" src="offers.js?v=product-search-20261126-1"></script>
