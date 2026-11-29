@@ -56,6 +56,9 @@ class _AdminHomeState extends State<AdminHome> {
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xff101820))
+      ..addJavaScriptChannel('AdminBridge', onMessageReceived: (message) {
+        _handleRegistrationResult(message.message);
+      })
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
           pageReady = true;
@@ -103,6 +106,33 @@ class _AdminHomeState extends State<AdminHome> {
     }
   }
 
+  void _handleRegistrationResult(String raw) {
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (data['ok'] == true) {
+        setStatus('إشعارات Firebase مفعّلة: تم تسجيل هذا الجهاز بنجاح.');
+        return;
+      }
+      final reason = data['reason']?.toString() ?? 'UNKNOWN';
+      final detail = data['detail']?.toString();
+      if (reason == 'ADMIN_NOT_LOGGED_IN') {
+        setStatus('رمز Firebase جاهز، لكن لم يتم تسجيل دخول المدير. سجّل الدخول ثم اضغط إعادة المحاولة.');
+      } else if (reason == 'WRONG_ADMIN_ACCOUNT') {
+        setStatus('الحساب المسجل ليس حساب مدير ASTRO MOBILE المصرّح به.');
+      } else if (reason == 'SUPABASE_CLIENT_NOT_FOUND') {
+        setStatus('تعذر الوصول إلى اتصال قاعدة البيانات داخل لوحة الإدارة.');
+      } else if (reason == 'DATABASE_ERROR') {
+        setStatus('رفضت قاعدة البيانات تسجيل رمز الجهاز: $detail');
+      } else {
+        setStatus('تعذر تسجيل جهاز المدير: $reason ${detail ?? ''}');
+      }
+    } catch (e) {
+      setStatus('تعذر قراءة نتيجة تسجيل الجهاز: $e');
+    } finally {
+      registering = false;
+    }
+  }
+
   Future<void> _syncTokenToAdminSession() async {
     if (!pageReady || fcmToken == null || registering) return;
     registering = true;
@@ -110,17 +140,18 @@ class _AdminHomeState extends State<AdminHome> {
       setStatus('رمز Firebase جاهز. نتحقق من تسجيل دخول المدير...');
       final tokenJson = jsonEncode(fcmToken);
       final emailJson = jsonEncode(adminEmail);
-      final result = await controller.runJavaScriptReturningResult('''
+      await controller.runJavaScript('''
         (async () => {
+          const send = (value) => AdminBridge.postMessage(JSON.stringify(value));
           try {
             const sb = window.supabaseClient;
-            if (!sb) return JSON.stringify({ok:false, reason:'SUPABASE_CLIENT_NOT_FOUND'});
+            if (!sb) return send({ok:false, reason:'SUPABASE_CLIENT_NOT_FOUND'});
             const result = await sb.auth.getUser();
-            if (result.error) return JSON.stringify({ok:false, reason:'AUTH_ERROR', detail:result.error.message});
+            if (result.error) return send({ok:false, reason:'AUTH_ERROR', detail:result.error.message});
             const user = result?.data?.user;
-            if (!user) return JSON.stringify({ok:false, reason:'ADMIN_NOT_LOGGED_IN'});
+            if (!user) return send({ok:false, reason:'ADMIN_NOT_LOGGED_IN'});
             if ((user.email || '').toLowerCase() !== $emailJson)
-              return JSON.stringify({ok:false, reason:'WRONG_ADMIN_ACCOUNT'});
+              return send({ok:false, reason:'WRONG_ADMIN_ACCOUNT'});
             const token = $tokenJson;
             const saved = await sb.from('astro_admin_device_tokens').upsert({
               user_id: user.id,
@@ -129,39 +160,16 @@ class _AdminHomeState extends State<AdminHome> {
               platform: 'android',
               device_label: 'ASTRO MOBILE ADMIN Android'
             }, { onConflict: 'fcm_token' }).select('id').single();
-            if (saved.error) return JSON.stringify({ok:false, reason:'DATABASE_ERROR', detail:saved.error.message});
-            return JSON.stringify({ok:true, id:saved.data.id});
+            if (saved.error) return send({ok:false, reason:'DATABASE_ERROR', detail:saved.error.message});
+            send({ok:true, id:saved.data.id});
           } catch (e) {
-            return JSON.stringify({ok:false, reason:'JAVASCRIPT_ERROR', detail:String(e)});
+            send({ok:false, reason:'JAVASCRIPT_ERROR', detail:String(e)});
           }
-        })()
+        })();
       ''');
-      var raw = result.toString();
-      if (raw.startsWith('"') && raw.endsWith('"')) {
-        try { raw = jsonDecode(raw) as String; } catch (_) {}
-      }
-      final data = jsonDecode(raw) as Map<String, dynamic>;
-      if (data['ok'] == true) {
-        setStatus('إشعارات Firebase مفعّلة: تم تسجيل هذا الجهاز بنجاح.');
-      } else {
-        final reason = data['reason']?.toString() ?? 'UNKNOWN';
-        final detail = data['detail']?.toString();
-        if (reason == 'ADMIN_NOT_LOGGED_IN') {
-          setStatus('رمز Firebase جاهز، لكن لم يتم تسجيل دخول المدير. سجّل الدخول ثم اضغط إعادة المحاولة.');
-        } else if (reason == 'WRONG_ADMIN_ACCOUNT') {
-          setStatus('الحساب المسجل ليس حساب مدير ASTRO MOBILE المصرّح به.');
-        } else if (reason == 'SUPABASE_CLIENT_NOT_FOUND') {
-          setStatus('تعذر الوصول إلى اتصال قاعدة البيانات داخل لوحة الإدارة.');
-        } else if (reason == 'DATABASE_ERROR') {
-          setStatus('رفضت قاعدة البيانات تسجيل رمز الجهاز: $detail');
-        } else {
-          setStatus('تعذر تسجيل جهاز المدير: $reason ${detail ?? ''}');
-        }
-      }
     } catch (e) {
-      setStatus('خطأ أثناء تسجيل جهاز المدير: $e');
-    } finally {
       registering = false;
+      setStatus('خطأ أثناء تسجيل جهاز المدير: $e');
     }
   }
 
