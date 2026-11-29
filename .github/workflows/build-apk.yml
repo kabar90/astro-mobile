@@ -80,6 +80,7 @@ jobs:
           grep -q "setAutoInitEnabled(true)" astro_mobile/lib/services/notification_service.dart
           grep -q "firebase_app_installations/firebase_app_installations.dart" astro_mobile/lib/services/notification_service.dart
           grep -q "FirebaseInstallations.instance.delete()" astro_mobile/lib/services/notification_service.dart
+          grep -q "firebase_installations_get_id_succeeded" astro_mobile/lib/services/notification_service.dart
           grep -q "deleted Firebase Installation to recover FID" astro_mobile/lib/services/notification_service.dart
           grep -q "wait for Firebase initialization before requesting the native FCM token" astro_mobile/lib/services/notification_service.dart
           grep -q "final authenticatedPhone" astro_mobile/lib/screens/account_screen.dart
