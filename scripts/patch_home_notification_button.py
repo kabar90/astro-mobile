@@ -41,10 +41,10 @@ class AstroNotificationsCenterScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: astroNavy,
+      backgroundColor: const Color(0xFF050B20),
       appBar: AppBar(
         title: const Text('الإشعارات'),
-        backgroundColor: astroNavy,
+        backgroundColor: const Color(0xFF050B20),
         foregroundColor: Colors.white,
         elevation: 0,
       ),
@@ -57,13 +57,13 @@ class AstroNotificationsCenterScreen extends StatelessWidget {
               Icon(
                 Icons.notifications_none_rounded,
                 size: 64,
-                color: Colors.white54,
+                color: const Color(0xFF38BDF8),
               ),
               SizedBox(height: 16),
               Text(
                 'لا توجد إشعارات حالياً',
-                style: TextStyle(
-                  color: Colors.white,
+                style: const TextStyle(
+                  color: const Color(0xFFFFFFFF),
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
