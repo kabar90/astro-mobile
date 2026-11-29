@@ -39,7 +39,7 @@ def account_edit(s):
 edit("lib/screens/account_screen.dart", account_edit, allow_unchanged=True)
 
 # Checkout paths: remove FCM calls only; order creation and cart handling remain intact.
-for rel in ["lib/screens/checkout_screen.dart", "lib/screens/bank_transfer_screen.dart", "lib/screens/bundle_checkout_screen.dart"]:
+for rel in ["lib/screens/checkout_screen.dart", "lib/screens/bank_transfer_screen.dart"]:
     def checkout_edit(s):
         s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
         s, n = re.subn(r"\n\s*unawaited\(NotificationService\.instance\.bindCurrentCustomerPhone\([\s\S]*?\}\)\);", "", s)
