@@ -41,11 +41,22 @@ registration = """      // Read the phone from the authenticated Supabase user. 
         );
       }
 """
-if "ASTRO_FCM_ACCOUNT_BIND_ERROR" not in text:
+if "bindCurrentCustomerPhone(_normalizedPhone())" in text:
+    old_registration = """      // FCM registration runs independently so login is never blocked.
+      unawaited(
+        NotificationService.instance
+            .bindCurrentCustomerPhone(_normalizedPhone())
+            .catchError((error) {
+          debugPrint('ASTRO_FCM_ACCOUNT_BIND_ERROR: $error');
+        }),
+      );
+"""
+    text = text.replace(old_registration, registration, 1)
+elif "bindCurrentCustomerPhone(phoneForFcm)" not in text:
     anchor = "      if (mounted) setState(() {});"
     if anchor not in text:
         raise SystemExit("Account submit completion anchor not found")
-    text = text.replace(anchor, registration + anchor, 1)
+    text = text.replace(anchor, registration + "\\n" + anchor, 1)
 
 account.write_text(text, encoding="utf-8")
 print("Rebuilt FCM service copied and account login binding installed.")
