@@ -293,7 +293,7 @@ jobs:
           grep -q "from('astro_notifications')" astro_mobile/lib/screens/home_screen.dart
           grep -q "is_read': true" scripts/patch_home_notification_button.py
           grep -q "backgroundColor: _background" astro_mobile/lib/screens/home_screen.dart
-          grep -q "color: const Color(0xFFFFFFFF)" scripts/patch_home_notification_button.py
+          grep -q "color: Colors.white" scripts/patch_home_notification_button.py
           echo "Notification bell, destination screen, and readable dark notification theme verified before build."
 
       - name: Inspect homepage header anchors for notification button
