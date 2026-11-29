@@ -33,10 +33,45 @@ edit("lib/screens/home_screen.dart", home_edit)
 
 # Remove notification binding from account login/register without changing authentication.
 def account_edit(s):
-    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
-    pattern = r"\n\s*// Read the phone from the authenticated Supabase user\.[\s\S]*?\n\s*if \(mounted\) setState\(\(\) \{\}\);"
-    s, n = re.subn(pattern, "\n      if (mounted) setState(() {});", s, count=1)
-    if n != 1: raise SystemExit("Account notification-binding block not found.")
+    s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];?\n", "\n", s)
+    # Remove the FCM bind call itself, regardless of whether it is awaited or
+    # wrapped in unawaited(). Keep the surrounding Supabase auth flow intact.
+    token = "NotificationService.instance.bindCurrentCustomerPhone("
+    count = 0
+    while token in s:
+        pos = s.index(token)
+        line_start = s.rfind("\n", 0, pos) + 1
+        prefix = s[line_start:pos]
+        call_start = pos
+        wrapper = "unawaited("
+        if prefix.rstrip().endswith(wrapper):
+            call_start = line_start + prefix.rfind(wrapper)
+        elif prefix.rstrip().endswith("await "):
+            call_start = line_start + prefix.rfind("await ")
+        # Balance parentheses from the NotificationService call, then include
+        # the optional unawaited wrapper and trailing semicolon.
+        open_pos = s.index("(", pos)
+        depth = 0
+        close_pos = None
+        for i in range(open_pos, len(s)):
+            if s[i] == "(":
+                depth += 1
+            elif s[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    close_pos = i
+                    break
+        if close_pos is None:
+            raise SystemExit("Unclosed account notification call.")
+        finish = close_pos + 1
+        if s[finish:finish+1] == ")":
+            finish += 1
+        if s[finish:finish+1] == ";":
+            finish += 1
+        s = s[:call_start] + s[finish:]
+        count += 1
+    if count != 1:
+        raise SystemExit(f"Expected exactly one account FCM binding call, found {count}.")
     return s
 edit("lib/screens/account_screen.dart", account_edit)
 
