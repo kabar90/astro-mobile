@@ -42,6 +42,9 @@ const setMessage = (id, message, error = false) => {
 // ========================================
 
 let ordersRealtimeChannel = null;
+let ordersPollingTimer = null;
+let lastNotifiedOrderId = 0;
+let orderNotificationIds = new Set();
 
 let astroAdminServiceWorker = null;
 
@@ -148,21 +151,69 @@ function showNewOrderAlert(order) {
   window.astroNewOrderToastTimer = setTimeout(() => { toast.style.display = "none"; }, 9000);
 }
 
-function subscribeToNewOrders() {
+async function notifyAdminOfNewOrder(order) {
+  const id = Number(order?.id);
+  if (!currentUser || !Number.isSafeInteger(id) || id <= lastNotifiedOrderId || orderNotificationIds.has(id)) return;
+  orderNotificationIds.add(id);
+  lastNotifiedOrderId = Math.max(lastNotifiedOrderId, id);
+  showNewOrderAlert(order);
+  await showBrowserNewOrderNotification(order);
+  await loadOrders(id);
+}
+
+async function pollForNewOrders() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id,customer_name")
+    .order("id", { ascending: false })
+    .limit(1);
+  if (error) {
+    console.warn("ASTRO order fallback polling failed:", error.message);
+    return;
+  }
+  const newest = data?.[0];
+  if (!newest) return;
+  if (lastNotifiedOrderId === 0) {
+    lastNotifiedOrderId = Number(newest.id) || 0;
+    return;
+  }
+  if (Number(newest.id) > lastNotifiedOrderId) {
+    await notifyAdminOfNewOrder(newest);
+  }
+}
+
+async function subscribeToNewOrders() {
   if (ordersRealtimeChannel) {
-    supabase.removeChannel(ordersRealtimeChannel);
+    await supabase.removeChannel(ordersRealtimeChannel);
     ordersRealtimeChannel = null;
   }
+  if (ordersPollingTimer) clearInterval(ordersPollingTimer);
+
+  const { data: latestOrders, error: latestError } = await supabase
+    .from("orders").select("id").order("id", { ascending: false }).limit(1);
+  if (!latestError && latestOrders?.length) {
+    lastNotifiedOrderId = Number(latestOrders[0].id) || 0;
+  }
+
   ordersRealtimeChannel = supabase.channel("astro-admin-orders-live")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, async (payload) => {
-      if (!currentUser || !payload?.new?.id) return;
-      showNewOrderAlert(payload.new);
-      showBrowserNewOrderNotification(payload.new);
-      await loadOrders(payload.new.id);
+      if (!payload?.new?.id) return;
+      await notifyAdminOfNewOrder(payload.new);
     })
     .subscribe((status) => {
       console.log("ASTRO orders realtime:", status);
+      const statusEl = $("browserNotificationStatus");
+      if (statusEl && currentUser) {
+        if (status === "SUBSCRIBED") statusEl.textContent = "إشعارات المتصفح مفعّلة ومتصلة بتنبيهات الطلبات.";
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") statusEl.textContent = "تنبيه: اتصال الطلبات المباشر غير مستقر؛ يعمل الفحص الاحتياطي تلقائياً.";
+      }
     });
+
+  // فحص احتياطي كل 12 ثانية حتى لا تضيع تنبيهات الطلبات عند انقطاع Realtime.
+  ordersPollingTimer = setInterval(() => {
+    pollForNewOrders().catch(error => console.warn("ASTRO order polling error:", error));
+  }, 12000);
 }
 
 async function showSession(session) {
@@ -195,6 +246,10 @@ async function showSession(session) {
     if (ordersRealtimeChannel) {
       supabase.removeChannel(ordersRealtimeChannel);
       ordersRealtimeChannel = null;
+    }
+    if (ordersPollingTimer) {
+      clearInterval(ordersPollingTimer);
+      ordersPollingTimer = null;
     }
 
     if (user) {
