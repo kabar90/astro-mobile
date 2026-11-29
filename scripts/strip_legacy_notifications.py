@@ -76,5 +76,14 @@ for p in root.rglob("*"):
         if re.search(r"NotificationService|FirebaseMessaging|firebase_messaging|flutter_local_notifications|firebase_core|firebase_app_installations|NotificationsScreen", text):
             remaining.append(str(p))
 if remaining:
-    raise SystemExit("Legacy notification references remain: " + ", ".join(remaining))
+    for filename in remaining:
+        p = Path(filename)
+        print(f"\n--- Remaining notification references in {filename} ---")
+        lines = p.read_text(encoding="utf-8").splitlines()
+        for number, line in enumerate(lines, 1):
+            if re.search(r"NotificationService|FirebaseMessaging|firebase_messaging|flutter_local_notifications|firebase_core|firebase_app_installations|NotificationsScreen|notification", line, re.I):
+                lo, hi = max(1, number - 3), min(len(lines), number + 3)
+                for n in range(lo, hi + 1):
+                    print(f"{n}: {lines[n-1]}")
+    raise SystemExit("Diagnostic: exact remaining legacy references printed above.")
 print("Legacy Flutter notification service, screen, bindings, and packages removed; order/account/cart/analytics code retained.")
