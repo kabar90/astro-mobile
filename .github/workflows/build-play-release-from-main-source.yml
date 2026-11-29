@@ -283,6 +283,26 @@ jobs:
           test -s astro_mobile/android/app/google-services.json
           echo "New FCM client integration and package-specific Firebase config verified."
 
+      - name: Inspect homepage header anchors for notification button
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('astro_mobile/lib/screens/home_screen.dart')
+          s = p.read_text(encoding='utf-8')
+          lines = s.splitlines()
+          hits = [i for i, line in enumerate(lines) if any(k in line for k in ('AppBar(', 'SliverAppBar(', 'shopping_bag', 'shoppingBag', 'IconButton('))]
+          shown = set()
+          for i in hits:
+              a, b = max(0, i-12), min(len(lines), i+22)
+              if any(x in shown for x in range(a,b)):
+                  continue
+              print(f'--- home_screen.dart lines {a+1}-{b} ---')
+              for n in range(a,b):
+                  print(f'{n+1}: {lines[n]}')
+                  shown.add(n)
+          print('Homepage header anchor inspection complete.')
+          PY
+
       - name: Align Android launcher activity with the new package
         run: |
           set -e
