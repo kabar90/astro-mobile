@@ -685,3 +685,5 @@ jobs:
           retention-days: 14
 
 # Re-run release validation after the bank manager initialization fix.
+
+# Rebuild after making the bank-account patch compatible with context-aware cart navigation.
