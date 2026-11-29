@@ -646,3 +646,5 @@ jobs:
 
 # Rebuild after making the bank-account patch compatible with context-aware cart navigation.
 # Rebuild FCM registration after adding authenticated-session listener.
+
+# Rebuild release after verifying customer status and admin browser notification delivery.
