@@ -43,7 +43,7 @@ edit("lib/screens/account_screen.dart", account_edit)
 # Checkout paths: remove FCM calls only; order creation and cart handling remain intact.
 for rel in ["lib/screens/checkout_screen.dart", "lib/screens/bank_transfer_screen.dart", "lib/screens/bundle_checkout_screen.dart"]:
     def checkout_edit(s):
-        s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['"];\n", "\n", s)
+        s = re.sub(r"\n\s*import ['\"][^'\"]*notification_service\.dart['\"];\n", "\n", s)
         s, n = re.subn(r"\n\s*unawaited\(NotificationService\.instance\.bindCurrentCustomerPhone\([\s\S]*?\}\)\);", "", s)
         if n < 1: raise SystemExit(f"No FCM post-checkout binding found in {rel}")
         if "unawaited(" not in s and "import 'dart:async';" in s:
