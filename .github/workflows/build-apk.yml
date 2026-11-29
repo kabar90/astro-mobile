@@ -470,20 +470,24 @@ jobs:
         working-directory: astro_mobile
         run: dart run flutter_launcher_icons
 
-      - name: Build APK (retry transient repository rate limits)
+      - name: Build APK (extended retry for Maven HTTP 429)
         working-directory: astro_mobile
         shell: bash
         run: |
-          for attempt in 1 2 3; do
-            echo "APK build attempt ${attempt}/3"
-            if flutter build apk --release; then exit 0; fi
-            if [ "${attempt}" -lt 3 ]; then
-              wait_seconds=$((attempt * 30))
-              echo "Build failed; waiting ${wait_seconds}s before retry (helps with Maven HTTP 429 rate limits)."
+          set -uo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            echo "APK build attempt ${attempt}/6"
+            if flutter build apk --release --no-pub; then
+              echo "APK build succeeded on attempt ${attempt}."
+              exit 0
+            fi
+            if [ "${attempt}" -lt 6 ]; then
+              wait_seconds=$((attempt * 60))
+              echo "Build failed. Waiting ${wait_seconds}s before retry to allow Maven Central HTTP 429 rate limits to clear."
               sleep "${wait_seconds}"
             fi
           done
-          echo "APK build failed after 3 attempts."
+          echo "::error::APK build failed after 6 attempts. Check whether Maven Central continues returning HTTP 429."
           exit 1
 
       - name: Upload APK
