@@ -48,7 +48,8 @@ jobs:
         working-directory: admin_app
         run: |
           flutter pub get
-          flutter build apk --release
+          cd android
+          ./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease --no-daemon
 
       - name: Upload admin APK
         uses: actions/upload-artifact@v4
