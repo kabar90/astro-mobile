@@ -7,7 +7,6 @@ on:
     paths:
       - 'ASTRO_MOBILE_POINTS_PAYMENT_UI.zip'
       - '.github/workflows/build-apk.yml'
-      - 'google-services.json'
       - '.github/workflows/build-apk.yml'
       - 'patches/**'
       - 'scripts/**'
