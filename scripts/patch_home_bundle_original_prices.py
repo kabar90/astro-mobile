@@ -4,6 +4,9 @@ path = Path('astro_mobile/lib/screens/home_screen.dart')
 s = path.read_text()
 
 old_sig = """    required String meta,
+    required String endsAt,
+    double? originalTotal,
+    double? bundlePrice,
     required String actionLabel,
     required VoidCallback onTap,
 """
@@ -18,15 +21,38 @@ if s.count(old_sig) != 1:
 s = s.replace(old_sig, new_sig, 1)
 
 old_meta = """            SizedBox(
-              height: 22,
-              child: Center(
-                child: Text(
-                  meta,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFFE44755), fontSize: 12, fontWeight: FontWeight.w900),
-                ),
-              ),
+              height: 18,
+              child: originalTotal != null && bundlePrice != null
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '${originalTotal.toStringAsFixed(2)} د.ل',
+                            style: const TextStyle(
+                              color: Color(0xFF9CAAC8),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${bundlePrice.toStringAsFixed(2)} د.ل',
+                            style: const TextStyle(color: Color(0xFFE44755), fontSize: 11, fontWeight: FontWeight.w900),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Center(
+                      child: Text(
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFFE44755), fontSize: 12, fontWeight: FontWeight.w900),
+                      ),
+                    ),
             ),
 """
 new_meta = """            SizedBox(
