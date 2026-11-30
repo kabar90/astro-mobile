@@ -11,6 +11,7 @@ old_sig = """    required String meta,
     required VoidCallback onTap,
 """
 new_sig = """    required String meta,
+    required String endsAt,
     double? originalTotal,
     double? bundlePrice,
     required String actionLabel,
