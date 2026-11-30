@@ -5,8 +5,6 @@ s = path.read_text()
 
 old_sig = """    required String meta,
     required String endsAt,
-    double? originalTotal,
-    double? bundlePrice,
     required String actionLabel,
     required VoidCallback onTap,
 """
