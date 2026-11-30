@@ -11,6 +11,7 @@ helper = r"""
     required String imageUrl,
     required String fallbackImageUrl,
     required String meta,
+    required String endsAt,
     required String actionLabel,
     required VoidCallback onTap,
   }) {
@@ -33,7 +34,7 @@ helper = r"""
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: SizedBox(
-                height: 112,
+                height: 90,
                 child: imageUrl.trim().isEmpty && fallbackImageUrl.trim().isEmpty
                     ? const ColoredBox(
                         color: astroSurfaceAlt,
@@ -62,9 +63,9 @@ helper = r"""
                       ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             SizedBox(
-              height: 40,
+              height: 36,
               child: Align(
                 alignment: Alignment.center,
                 child: Text(
@@ -76,9 +77,9 @@ helper = r"""
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             SizedBox(
-              height: 22,
+              height: 18,
               child: Center(
                 child: Text(
                   meta,
@@ -88,9 +89,44 @@ helper = r"""
                 ),
               ),
             ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 26,
+              child: StreamBuilder<int>(
+                stream: Stream.periodic(const Duration(seconds: 1), (tick) => tick),
+                builder: (context, snapshot) {
+                  final end = DateTime.tryParse(endsAt)?.toLocal();
+                  if (end == null) return const SizedBox.shrink();
+                  final remaining = end.difference(DateTime.now());
+                  if (remaining.isNegative || remaining.inSeconds == 0) {
+                    return const Center(
+                      child: Text('انتهى العرض', maxLines: 1,
+                        style: TextStyle(color: Color(0xFFB42318), fontSize: 10, fontWeight: FontWeight.w900)),
+                    );
+                  }
+                  final days = remaining.inDays;
+                  final hours = remaining.inHours.remainder(24).toString().padLeft(2, '0');
+                  final minutes = remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
+                  final seconds = remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+                  final value = days > 0 ? '$days يوم $hours:$minutes:$seconds' : '$hours:$minutes:$seconds';
+                  return Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF0F1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('ينتهي خلال $value',
+                        style: const TextStyle(color: Color(0xFFE44755), fontSize: 10, fontWeight: FontWeight.w900)),
+                    ),
+                  );
+                },
+              ),
+            ),
             const Spacer(),
             SizedBox(
-              height: 34,
+              height: 30,
               child: ElevatedButton(
                 onPressed: onTap,
                 style: ElevatedButton.styleFrom(
@@ -131,6 +167,7 @@ bundle = """if (offer['show_on_home'] == true) {
                                       ? ((bundleEntries.first['product'] as Product).imageUrl)
                                       : '',
                                   meta: '${bundlePrice.toStringAsFixed(2)} د.ل',
+                                  endsAt: '${offer['ends_at'] ?? ''}',
                                   actionLabel: 'تصفح الباقة',
                                   onTap: () {
                                     final id = int.tryParse('${offer['id']}');
@@ -162,6 +199,7 @@ product = """if (offer['show_on_home'] == true) {
                                   imageUrl: cover,
                                   fallbackImageUrl: firstProduct?.imageUrl ?? '',
                                   meta: '${offerCards.length} منتجات',
+                                  endsAt: '${offer['ends_at'] ?? ''}',
                                   actionLabel: 'تصفح العرض',
                                   onTap: () => Navigator.push(context, MaterialPageRoute(
                                     builder: (_) => _OfferProductsGridScreen(title: offerName, products: offerCards),
