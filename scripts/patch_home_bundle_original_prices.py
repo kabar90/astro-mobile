@@ -86,9 +86,11 @@ if s.count(old_bundle) != 1:
 s = s.replace(old_bundle, new_bundle, 1)
 
 old_call = """                                  meta: '${bundlePrice.toStringAsFixed(2)} د.ل',
+                                  endsAt: '${offer['ends_at'] ?? ''}',
                                   actionLabel: 'تصفح الباقة',
 """
 new_call = """                                  meta: '${bundlePrice.toStringAsFixed(2)} د.ل',
+                                  endsAt: '${offer['ends_at'] ?? ''}',
                                   originalTotal: originalBundleTotal,
                                   bundlePrice: bundlePrice,
                                   actionLabel: 'تصفح الباقة',
