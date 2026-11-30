@@ -21,6 +21,18 @@ s = s.replace(old_sig, new_sig, 1)
 
 old_meta = """            SizedBox(
               height: 18,
+              child: Center(
+                child: Text(
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFFE44755), fontSize: 12, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ),
+"""
+new_meta = """            SizedBox(
+              height: 18,
               child: originalTotal != null && bundlePrice != null
                   ? FittedBox(
                       fit: BoxFit.scaleDown,
@@ -40,41 +52,6 @@ old_meta = """            SizedBox(
                           Text(
                             '${bundlePrice.toStringAsFixed(2)} د.ل',
                             style: const TextStyle(color: Color(0xFFE44755), fontSize: 11, fontWeight: FontWeight.w900),
-                          ),
-                        ],
-                      ),
-                    )
-                  : Center(
-                      child: Text(
-                        meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Color(0xFFE44755), fontSize: 12, fontWeight: FontWeight.w900),
-                      ),
-                    ),
-            ),
-"""
-new_meta = """            SizedBox(
-              height: 22,
-              child: originalTotal != null && bundlePrice != null
-                  ? FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '${originalTotal.toStringAsFixed(2)} د.ل',
-                            style: const TextStyle(
-                              color: Color(0xFF9CAAC8),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            '${bundlePrice.toStringAsFixed(2)} د.ل',
-                            style: const TextStyle(color: Color(0xFFE44755), fontSize: 12, fontWeight: FontWeight.w900),
                           ),
                         ],
                       ),
