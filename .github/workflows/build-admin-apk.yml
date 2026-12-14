@@ -70,6 +70,22 @@ jobs:
           if not re.search(r"(?m)^\s*compileSdk\s*=\s*36\s*$", updated):
               raise SystemExit("compileSdk 36 was not applied")
           PY
+          # file_picker is a separate Android Gradle module. Setting only
+          # :app compileSdk leaves that plugin at API 34, which fails AAR
+          # metadata checks against flutter_plugin_android_lifecycle.
+          cat >> android/build.gradle.kts <<'GRADLE'
+
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android")
+                  if (androidExtension is com.android.build.gradle.BaseExtension) {
+                      androidExtension.compileSdkVersion(36)
+                  }
+              }
+          }
+          GRADLE
+          echo "Android compileSdk override applied to every subproject:"
+          tail -n 9 android/build.gradle.kts
 
       - name: Resolve dependencies and build
         working-directory: admin_app
