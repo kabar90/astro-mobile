@@ -719,6 +719,7 @@ function resetForm() {
   $("active").checked = true;
   if ($("availabilityType")) $("availabilityType").value = "in_stock";
   if ($("preorderLeadTime")) $("preorderLeadTime").value = "";
+  if ($("reservationDepositAmount")) $("reservationDepositAmount").value = "0";
 
   if ($("rewardEnabled")) $("rewardEnabled").checked = false;
   if ($("rewardPoints")) $("rewardPoints").value = "0";
@@ -991,6 +992,7 @@ $("form")?.addEventListener("submit", async (event) => {
       stock: Number($("stock").value),
       availability_type: $("availabilityType")?.value === "preorder" ? "preorder" : "in_stock",
       preorder_lead_time: $("availabilityType")?.value === "preorder" ? ($("preorderLeadTime")?.value.trim() || null) : null,
+      reservation_deposit_amount: $("availabilityType")?.value === "preorder" ? Number($("reservationDepositAmount")?.value || 0) : 0,
       reward_points: rewardPoints,
       description: $("description").value.trim(),
       colors: colors,
@@ -1004,7 +1006,10 @@ $("form")?.addEventListener("submit", async (event) => {
       !Number.isFinite(record.price) ||
       !Number.isFinite(record.stock) ||
       record.price < 0 ||
-      record.stock < 0
+      record.stock < 0 ||
+      !Number.isFinite(record.reservation_deposit_amount) ||
+      record.reservation_deposit_amount < 0 ||
+      record.reservation_deposit_amount > record.price
     ) {
       throw new Error(
         "تحقق من اسم المنتج والسعر والكمية."
@@ -1679,7 +1684,7 @@ async function loadProducts() {
       ? ` — مدة التوفير: ${product.preorder_lead_time}`
       : "";
     info.textContent =
-      `${product.name} — ${product.category || "بدون قسم"}${subcategoryName ? ` / ${subcategoryName}` : ""} — ${product.price} د.ل — ${availabilityLabel}${leadTimeLabel} — المخزون: ${product.stock} — نقاط المكافآت: ${Number(product.reward_points ?? 0)} لكل قطعة — الألوان: ${colorsText || "غير محددة"} — ${product.is_active ? "ظاهر" : "مخفي"}`;
+      `${product.name} — ${product.category || "بدون قسم"}${subcategoryName ? ` / ${subcategoryName}` : ""} — ${product.price} د.ل — ${availabilityLabel}${leadTimeLabel}${Number(product.reservation_deposit_amount ?? 0)>0 ? " — عربون القطعة: "+Number(product.reservation_deposit_amount).toFixed(2)+" د.ل" : ""} — المخزون: ${product.stock} — نقاط المكافآت: ${Number(product.reward_points ?? 0)} لكل قطعة — الألوان: ${colorsText || "غير محددة"} — ${product.is_active ? "ظاهر" : "مخفي"}`;
 
     const edit = makeButton("تعديل", () => {
       resetForm();
@@ -1693,6 +1698,7 @@ async function loadProducts() {
       $("stock").value = product.stock ?? 0;
       if ($("availabilityType")) $("availabilityType").value = product.availability_type === "preorder" ? "preorder" : "in_stock";
       if ($("preorderLeadTime")) $("preorderLeadTime").value = product.preorder_lead_time || "";
+      if ($("reservationDepositAmount")) $("reservationDepositAmount").value = String(product.reservation_deposit_amount ?? 0);
       if ($("rewardPoints")) $("rewardPoints").value = String(product.reward_points ?? 0);
       if ($("rewardEnabled")) $("rewardEnabled").checked = Number(product.reward_points ?? 0) > 0;
       $("description").value = product.description || "";
