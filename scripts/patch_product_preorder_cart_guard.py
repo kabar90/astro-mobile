@@ -71,7 +71,7 @@ cart.write_text(s, encoding="utf-8")
 # Remove any stale preorder item from the purchase cart when the cart screen opens.
 d = screen.read_text(encoding="utf-8")
 if "removePreorderProductsFromCart()" not in d:
-    match = re.search(r"(?m)^class\\s+(\\w+)\\s+extends\\s+State<CartScreen>\\s*\\{", d)
+    match = re.search(r"(?m)^class\s+(\w+)\s+extends\s+State<CartScreen>\s*\{", d)
     if not match:
         raise SystemExit("Could not identify the CartScreen State class")
     class_anchor = match.group(0)
