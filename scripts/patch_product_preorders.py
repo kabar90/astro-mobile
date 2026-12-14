@@ -40,6 +40,10 @@ d=d.replace(anchor,anchor+"    if (product.isPreorder) return;\n",1)
 
 reserve = r"""
   Future<void> _reserveProduct() async {
+    // The screen state receives the product through its widget constructor.
+    // Keep a local reference so the reservation dialog uses the same product
+    // instance as the detail page without relying on a nonexistent state getter.
+    final product = widget.product;
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
     if (user == null) {
