@@ -13,21 +13,21 @@ d=detail.read_text(encoding="utf-8"); h=home.read_text(encoding="utf-8")
 
 anchor="  final bool allowPointsPayment;\n"
 if m.count(anchor)!=1: raise SystemExit("Product model fields anchor mismatch.")
-m=m.replace(anchor,anchor+"  final String availabilityType;\n  final String? preorderLeadTime;\n",1)
+m=m.replace(anchor,anchor+"  final String availabilityType;\n  final String? preorderLeadTime;\n  final double reservationDepositAmount;\n",1)
 anchor="    this.allowPointsPayment = false,\n"
 if m.count(anchor)!=1: raise SystemExit("Product constructor anchor mismatch.")
-m=m.replace(anchor,anchor+"    this.availabilityType = 'in_stock',\n    this.preorderLeadTime,\n",1)
+m=m.replace(anchor,anchor+"    this.availabilityType = 'in_stock',\n    this.preorderLeadTime,\n    this.reservationDepositAmount = 0,\n",1)
 anchor="      allowPointsPayment: data['allow_points_payment'] == true,\n"
 if m.count(anchor)!=1: raise SystemExit("Product.fromMap return anchor mismatch.")
-m=m.replace(anchor,anchor+"      availabilityType: (data['availability_type'] ?? 'in_stock').toString(),\n      preorderLeadTime: (data['preorder_lead_time'] ?? '').toString().trim().isEmpty\n          ? null\n          : data['preorder_lead_time'].toString().trim(),\n",1)
+m=m.replace(anchor,anchor+"      availabilityType: (data['availability_type'] ?? 'in_stock').toString(),\n      preorderLeadTime: (data['preorder_lead_time'] ?? '').toString().trim().isEmpty\n          ? null\n          : data['preorder_lead_time'].toString().trim(),\n      reservationDepositAmount: (data['reservation_deposit_amount'] as num?)?.toDouble() ?? 0,\n",1)
 anchor="  factory Product.fromMap(String id, Map<String, dynamic> data) {\n"
 if m.count(anchor)!=1: raise SystemExit("Product factory anchor mismatch.")
 m=m.replace(anchor,"  bool get isPreorder => availabilityType == 'preorder';\n\n"+anchor,1)
 
 anchor="        'allow_points_payment': product.allowPointsPayment,\n"
 if r.count(anchor)!=1: raise SystemExit("Product cache serialization anchor mismatch.")
-r=r.replace(anchor,anchor+"        'availability_type': product.availabilityType,\n        'preorder_lead_time': product.preorderLeadTime,\n",1)
-old="id,name,price,category,stock,image_url,is_active,colors,subcategory_id,reward_points,allow_points_payment"
+r=r.replace(anchor,anchor+"        'availability_type': product.availabilityType,\n        'preorder_lead_time': product.preorderLeadTime,\n        'reservation_deposit_amount': product.reservationDepositAmount,\n",1)
+old="id,name,price,category,stock,image_url,is_active,colors,subcategory_id,reward_points,allow_points_payment,reservation_deposit_amount"
 if r.count(old)!=2: raise SystemExit(f"Expected two catalogue select lists, found {r.count(old)}.")
 r=r.replace(old,old+",availability_type,preorder_lead_time")
 
