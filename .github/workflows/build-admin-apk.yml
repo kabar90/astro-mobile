@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'admin_app/**'
+      - 'admin/**'
       - '.github/workflows/build-admin-apk.yml'
 
 permissions:
