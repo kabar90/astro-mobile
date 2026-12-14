@@ -153,62 +153,35 @@ h=h.replace(anchor,"                              p.isPreorder ? 'حجز مسب�
 
 
 # The standard grid product card also labels preorder items and must not quick-add them.
-grid_badge = """                    Positioned(
-                      top: 9,
-                      right: 9,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE6F4FF),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
+# The standard grid's category badge is intentionally kept compact by the
+# preceding layout patches. Reuse that badge for preorder labeling instead of
+# depending on an obsolete full-widget anchor.
+old = """                        child: Text(
                           p.category,
                           style: const TextStyle(
-                            fontSize: 10,
-                            color: astroNavy,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
 """
-if h.count(grid_badge) != 1:
-    raise SystemExit("Standard grid category badge anchor mismatch.")
-h = h.replace(grid_badge, grid_badge + """                    if (p.isPreorder)
-                      Positioned(
-                        top: 9,
-                        left: 9,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF1D6),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: const Text('حجز مسبق',
-                            style: TextStyle(color: Color(0xFF8A5A00), fontSize: 9, fontWeight: FontWeight.w900)),
-                        ),
-                      ),
-""", 1)
+new = """                        child: Text(
+                          p.isPreorder ? 'حجز مسبق' : p.category,
+                          style: const TextStyle(
+"""
+if h.count(old) != 1:
+    raise SystemExit(f"Standard grid category label anchor mismatch: {h.count(old)}")
+h = h.replace(old, new, 1)
 
+# Keep preorder products out of quick-add and route them to their detail screen.
 old = """                              if (p.colors.isNotEmpty) {
                                 Navigator.push(
 """
 if h.count(old) != 1:
-    raise SystemExit("Grid quick-add navigation anchor mismatch.")
+    raise SystemExit(f"Grid quick-add navigation anchor mismatch: {h.count(old)}")
 h = h.replace(old, """                              if (p.isPreorder || p.colors.isNotEmpty) {
                                 Navigator.push(
 """, 1)
 old = """                              child: Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 17),
 """
 if h.count(old) != 1:
-    raise SystemExit("Grid quick-add icon anchor mismatch.")
+    raise SystemExit(f"Grid quick-add icon anchor mismatch: {h.count(old)}")
 h = h.replace(old, """                              child: Icon(p.isPreorder ? Icons.bookmark_add_rounded : Icons.shopping_cart_outlined, color: Colors.white, size: 17),
 """, 1)
 
-model.write_text(m,encoding="utf-8"); repository.write_text(r,encoding="utf-8")
-detail.write_text(d,encoding="utf-8"); home.write_text(h,encoding="utf-8")
 print("Preorder model, catalogue fields, reservation form, and customer UI patched.")
