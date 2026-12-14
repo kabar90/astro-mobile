@@ -334,6 +334,30 @@ jobs:
         working-directory: astro_mobile
         run: flutter create --org ly.astromobile --platforms=android .
 
+      - name: Declare Google Play advertising ID permission
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("astro_mobile/android/app/src/main/AndroidManifest.xml")
+          if not p.is_file():
+              raise SystemExit("Android app manifest not found.")
+          s = p.read_text(encoding="utf-8")
+          permission = '<uses-permission android:name="com.google.android.gms.permission.AD_ID"/>'
+          if permission not in s:
+              marker = "<application"
+              if marker not in s:
+                  raise SystemExit("Could not find application element in AndroidManifest.xml.")
+              s = s.replace(marker, permission + "\\n    " + marker, 1)
+              p.write_text(s, encoding="utf-8")
+          check = p.read_text(encoding="utf-8")
+          if check.count(permission) != 1:
+              raise SystemExit("AD_ID permission missing or duplicated.")
+          print("Google Play AD_ID permission declared exactly once.")
+          PY
+          grep -q 'com.google.android.gms.permission.AD_ID' astro_mobile/android/app/src/main/AndroidManifest.xml
+
       - name: Install new Firebase Cloud Messaging client
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -615,7 +639,7 @@ jobs:
           expected = (1, 2, 0, 3)
           if old_version != expected:
               raise SystemExit(f"Unexpected approved source version {old_version}; expected {expected}. Refusing to build.")
-          new = "version: 1.2.9+14"
+          new = "version: 1.2.10+15"
           p.write_text(s.replace(m.group(0), new, 1))
           print(f"Set verified Google Play release version: {m.group(0).strip()} -> {new}")
           PY
