@@ -39,68 +39,94 @@ d=d.replace(anchor,anchor+"    if (product.isPreorder) return;\n",1)
 
 reserve = r"""
   Future<void> _reserveProduct() async {
-    final product = widget.product;
-    final nameController = TextEditingController();
-    final phoneController = TextEditingController();
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('للحجز يجب تسجيل الدخول إلى حسابك أولاً.')),
+      );
+      return;
+    }
+
+    final metadata = user.userMetadata ?? const <String, dynamic>{};
+    final customerName = (metadata['full_name'] ??
+            metadata['name'] ??
+            metadata['display_name'] ??
+            '')
+        .toString()
+        .trim();
+    final customerPhone = (metadata['phone'] ??
+            user.phone ??
+            '')
+        .toString()
+        .trim();
+    if (customerName.isEmpty || customerPhone.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('بيانات حسابك ناقصة. حدّث الاسم ورقم الهاتف في حسابك ثم أعد الحجز.')),
+      );
+      return;
+    }
+
     final noteController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('حجز المنتج عند الطلب'),
+        title: const Text('تأكيد حجز المنتج'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'المنتج: ${product.name}\nالسعر: ${product.price.toStringAsFixed(0)} د.ل\nالكمية: $selectedQuantity'
-                '${product.preorderLeadTime == null ? '' : '\nمدة التوفير المتوقعة: ${product.preorderLeadTime}'}',
+                'المنتج: ${product.name}\\nالسعر: ${product.price.toStringAsFixed(0)} د.ل\\nالكمية: $selectedQuantity'
+                '${product.preorderLeadTime == null ? '' : '\\nمدة التوفير المتوقعة: ${product.preorderLeadTime}'}',
                 textAlign: TextAlign.right,
               ),
-              const SizedBox(height: 14),
-              TextField(controller: nameController, textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'الاسم')),
-              TextField(controller: phoneController, keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'رقم الهاتف')),
-              TextField(controller: noteController, maxLines: 2,
-                decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)')),
+              const SizedBox(height: 12),
+              Text('الاسم: $customerName'),
+              Text('رقم الهاتف: $customerPhone'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteController,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)'),
+              ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء')),
-          ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('تأكيد الحجز')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأكيد الحجز'),
+          ),
         ],
       ),
     );
     if (confirmed != true) {
-      nameController.dispose(); phoneController.dispose(); noteController.dispose();
+      noteController.dispose();
       return;
     }
-    final customerName=nameController.text.trim();
-    final customerPhone=phoneController.text.trim();
-    final customerNote=noteController.text.trim();
-    nameController.dispose(); phoneController.dispose(); noteController.dispose();
-    if (customerName.isEmpty || customerPhone.isEmpty) {
+    final customerNote = noteController.text.trim();
+    noteController.dispose();
+
+    final productId = int.tryParse(product.id);
+    if (productId == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إدخال الاسم ورقم الهاتف لإتمام الحجز')));
-      return;
-    }
-    final productId=int.tryParse(product.id);
-    if (productId==null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تحديد المنتج. حاول مرة أخرى.')));
+        const SnackBar(content: Text('تعذر تحديد المنتج. حاول مرة أخرى.')),
+      );
       return;
     }
     try {
-      final userId=Supabase.instance.client.auth.currentUser?.id;
-      await Supabase.instance.client.from('product_reservations').insert({
+      await client.from('product_reservations').insert({
         'product_id': productId,
-        if (userId != null) 'user_id': userId,
+        'user_id': user.id,
         'customer_name': customerName,
         'customer_phone': customerPhone,
         'quantity': selectedQuantity,
@@ -108,11 +134,13 @@ reserve = r"""
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إرسال طلب الحجز بنجاح، سنتواصل معك لتأكيده.')));
+        const SnackBar(content: Text('تم إرسال طلب الحجز بنجاح، سنتواصل معك لتأكيده.')),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر إرسال الحجز: $error')));
+        SnackBar(content: Text('تعذر إرسال الحجز: $error')),
+      );
     }
   }
 
