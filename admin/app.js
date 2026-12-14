@@ -2641,8 +2641,33 @@ async function loadProductReservations() {
       const status = document.createElement("select"); Object.entries(labels).forEach(([v,l])=>status.add(new Option(l,v))); status.value=row.status||"new";
       const save = makeButton("حفظ الحالة والملاحظة", async()=>{
         save.disabled=true;
-        try { const {error:e}=await supabase.from("product_reservations").update({status:status.value,admin_note:adminNote.value.trim(),updated_at:new Date().toISOString()}).eq("id",row.id); if(e)throw e; setMessage("productReservationsMsg",`تم تحديث الحجز رقم ${row.id}.`); }
-        catch(e){alert(`تعذر تحديث الحجز: ${e.message||e}`);} finally{save.disabled=false;}
+        try {
+          const previousStatus = row.status || "new";
+          const newStatus = status.value;
+          const {error:e}=await supabase.from("product_reservations")
+            .update({status:newStatus,admin_note:adminNote.value.trim(),updated_at:new Date().toISOString()})
+            .eq("id",row.id);
+          if(e) throw e;
+          if (newStatus !== previousStatus) {
+            setMessage("productReservationsMsg", "تم تحديث الحالة. جارٍ إرسال إشعار للعميل...");
+            const {data:notifyData,error:notifyError}=await supabase.functions.invoke("astro-fcm-send", {
+              body:{action:"send_reservation_status",reservation_id:Number(row.id)}
+            });
+            if (notifyError || !notifyData?.success) {
+              const reason=notifyError?.message || notifyData?.message || notifyData?.error || "تعذر إرسال إشعار الهاتف";
+              setMessage("productReservationsMsg", "تم تحديث الحجز، لكن تعذر إرسال إشعار الهاتف: " + reason, true);
+            } else if ((notifyData.push_sent || 0) > 0) {
+              setMessage("productReservationsMsg", "تم تحديث الحجز وإرسال إشعار إلى " + notifyData.push_sent + " جهاز للعميل.");
+            } else {
+              setMessage("productReservationsMsg", "تم تحديث الحجز وحفظ الإشعار داخل سجل العميل، لكن لا يوجد جهاز مسجل لاستقبال إشعار الهاتف.");
+            }
+          } else {
+            setMessage("productReservationsMsg", `تم حفظ ملاحظة الحجز رقم ${row.id}.`);
+          }
+          await loadProductReservations();
+        }
+        catch(e){alert(`تعذر تحديث الحجز: ${e.message||e}`);}
+        finally{save.disabled=false;}
       });
       card.append(info,note,status,adminNote,save); container.append(card);
     });
