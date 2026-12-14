@@ -114,6 +114,7 @@ method = r"""
   }
 
 """
+method = method.replace(r"\${", "${")
 if "_payReservationDeposit(Map<String, dynamic> reservation)" not in d:
     anchor = "  Future<void> _reserveProduct() async {"
     if d.count(anchor) != 1:
