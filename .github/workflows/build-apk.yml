@@ -237,6 +237,9 @@ jobs:
           checks = {
               "product model": ("astro_mobile/lib/models/product.dart", "isPreorder"),
               "catalogue lead time": ("astro_mobile/lib/services/product_repository.dart", "preorder_lead_time"),
+              "per-product deposit model": ("astro_mobile/lib/models/product.dart", "reservationDepositAmount"),
+              "deposit in booking dialog": ("astro_mobile/lib/screens/product_detail_screen.dart", "العربون المطلوب"),
+              "deposit snapshot in reservations": ("astro_mobile/lib/screens/home_screen.dart", "deposit_status"),
               "reservation backend": ("astro_mobile/lib/screens/product_detail_screen.dart", "product_reservations"),
               "reservation button": ("astro_mobile/lib/screens/product_detail_screen.dart", "احجز المنتج الآن"),
               "catalogue badge": ("astro_mobile/lib/screens/home_screen.dart", "حجز مسبق"),
