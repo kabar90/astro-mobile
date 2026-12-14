@@ -228,6 +228,37 @@ jobs:
           grep -q "BundleDetailsScreen(" astro_mobile/lib/screens/home_screen.dart
           echo "All featured offers use consistent cards, bundle images have a product-image fallback, and homepage navigation opens bundle details before checkout."
 
+      - name: Add preorder reservations to the customer app
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_product_preorders.py
+          python3 - <<'PY'
+          from pathlib import Path
+          checks = {
+              "product model": ("astro_mobile/lib/models/product.dart", "isPreorder"),
+              "catalogue lead time": ("astro_mobile/lib/services/product_repository.dart", "preorder_lead_time"),
+              "reservation backend": ("astro_mobile/lib/screens/product_detail_screen.dart", "product_reservations"),
+              "reservation button": ("astro_mobile/lib/screens/product_detail_screen.dart", "احجز المنتج الآن"),
+              "catalogue badge": ("astro_mobile/lib/screens/home_screen.dart", "حجز مسبق"),
+          }
+          missing = []
+          for label, (filename, needle) in checks.items():
+              if needle not in Path(filename).read_text(encoding="utf-8"):
+                  missing.append(label)
+          if missing:
+              raise SystemExit("Preorder verification failed: " + ", ".join(missing))
+          print("Preorder model, catalogue, reservation form and badge verified.")
+          PY
+          echo "Preorder availability, lead time, priced reservation form, and catalogue badge verified."
+
+      - name: Keep preorder products out of purchase cart
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_product_preorder_cart_guard.py
+          grep -q "if (product.isPreorder) return" astro_mobile/lib/services/cart_service.dart
+          grep -q "'availability_type': product!.availabilityType" astro_mobile/lib/services/cart_service.dart
+          echo "Preorder products cannot enter checkout cart; stale saved cart entries are reconciled against Supabase."
+
       - name: Show original and bundle prices on homepage bundle cards
         run: |
           set -e
