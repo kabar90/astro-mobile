@@ -56,7 +56,7 @@ jobs:
           gradle = Path("android/app/build.gradle.kts")
           source = gradle.read_text(encoding="utf-8")
           updated, count = re.subn(
-              r"(?m)^\\s*compileSdk\\s*=.*$",
+              r"(?m)^\s*compileSdk\s*=.*$",
               "    compileSdk = 36",
               source,
           )
@@ -67,7 +67,7 @@ jobs:
           for line in updated.splitlines():
               if "compileSdk" in line:
                   print(line)
-          if not re.search(r"(?m)^\\s*compileSdk\\s*=\\s*36\\s*$", updated):
+          if not re.search(r"(?m)^\s*compileSdk\s*=\s*36\s*$", updated):
               raise SystemExit("compileSdk 36 was not applied")
           PY
 
