@@ -268,7 +268,7 @@ class _AstroCustomerReservationsScreenState extends State<AstroCustomerReservati
     if (user == null) return <Map<String, dynamic>>[];
     final rows = await Supabase.instance.client
         .from('product_reservations')
-        .select('id,product_name,quantity,unit_price,status,customer_note,created_at,updated_at')
+        .select('id,product_name,quantity,unit_price,status,customer_note,admin_note,created_at,updated_at')
         .eq('user_id', user.id)
         .order('created_at', ascending: false)
         .limit(100);
@@ -378,6 +378,19 @@ class _AstroCustomerReservationsScreenState extends State<AstroCustomerReservati
                     style: const TextStyle(color: Colors.white70)),
                   if ((row['customer_note'] ?? '').toString().trim().isNotEmpty)
                     Text('ملاحظتك: ' + row['customer_note'].toString(), style: const TextStyle(color: Colors.white70)),
+                  if ((row['admin_note'] ?? '').toString().trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF17264F),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: color.withOpacity(.35)),
+                      ),
+                      child: Text('ملاحظة المتجر: ' + row['admin_note'].toString(),
+                        style: const TextStyle(color: Colors.white, height: 1.5)),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text('تاريخ الحجز: ' + dateText(row['created_at']), style: const TextStyle(color: Colors.white54, fontSize: 12)),
                   Text('آخر تحديث: ' + dateText(row['updated_at']), style: const TextStyle(color: Colors.white54, fontSize: 12)),
