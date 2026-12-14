@@ -109,17 +109,6 @@ jobs:
           grep -q "onPostgresChanges" astro_mobile/lib/services/product_repository.dart
           echo "Realtime now refreshes only after actual table changes."
 
-      - name: Add preorder reservations to the customer app
-        run: |
-          set -euo pipefail
-          python3 scripts/patch_product_preorders.py
-          grep -q "bool get isPreorder => availabilityType == 'preorder'" astro_mobile/lib/models/product.dart
-          grep -q "preorder_lead_time" astro_mobile/lib/services/product_repository.dart
-          grep -q "from('product_reservations')" astro_mobile/lib/screens/product_detail_screen.dart
-          grep -q "احجز المنتج الآن" astro_mobile/lib/screens/product_detail_screen.dart
-          grep -q "حجز مسبق" astro_mobile/lib/screens/home_screen.dart
-          echo "Preorder availability, lead time, priced reservation form, and catalogue badge verified."
-
       - name: Show priced inquiry images inside the matching category
         run: |
           set -e
@@ -271,6 +260,17 @@ jobs:
           set -euo pipefail
           python3 scripts/patch_strip_late_notification_bindings.py
 
+
+      - name: Add preorder reservations to the customer app
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_product_preorders.py
+          grep -q "bool get isPreorder => availabilityType == 'preorder'" astro_mobile/lib/models/product.dart
+          grep -q "preorder_lead_time" astro_mobile/lib/services/product_repository.dart
+          grep -q "from('product_reservations')" astro_mobile/lib/screens/product_detail_screen.dart
+          grep -q "احجز المنتج الآن" astro_mobile/lib/screens/product_detail_screen.dart
+          grep -q "حجز مسبق" astro_mobile/lib/screens/home_screen.dart
+          echo "Preorder availability, lead time, priced reservation form, and catalogue badge verified."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
