@@ -71,10 +71,12 @@ cart.write_text(s, encoding="utf-8")
 # Remove any stale preorder item from the purchase cart when the cart screen opens.
 d = screen.read_text(encoding="utf-8")
 if "removePreorderProductsFromCart()" not in d:
-    class_anchor = "class _CartScreenState extends State<CartScreen> {"
-    if class_anchor not in d:
-        raise SystemExit("Cart screen state class anchor missing")
-    init = """class _CartScreenState extends State<CartScreen> {
+    match = re.search(r"(?m)^class\\s+(\\w+)\\s+extends\\s+State<CartScreen>\\s*\\{", d)
+    if not match:
+        raise SystemExit("Could not identify the CartScreen State class")
+    class_anchor = match.group(0)
+    class_name = match.group(1)
+    init = class_anchor + """
   @override
   void initState() {
     super.initState();
