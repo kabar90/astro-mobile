@@ -52,8 +52,8 @@ reserve = r"""
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'المنتج: \${product.name}\nالسعر: \${product.price.toStringAsFixed(0)} د.ل\nالكمية: $selectedQuantity'
-                '\${product.preorderLeadTime == null ? '' : '\nمدة التوفير المتوقعة: \${product.preorderLeadTime}'}',
+                'المنتج: ${product.name}\nالسعر: ${product.price.toStringAsFixed(0)} د.ل\nالكمية: $selectedQuantity'
+                '${product.preorderLeadTime == null ? '' : '\nمدة التوفير المتوقعة: ${product.preorderLeadTime}'}',
                 textAlign: TextAlign.right,
               ),
               const SizedBox(height: 14),
