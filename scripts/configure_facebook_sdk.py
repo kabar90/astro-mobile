@@ -38,7 +38,7 @@ if dependency not in source:
         line = f'    implementation("{dependency}")'
     else:
         line = f"    implementation '{dependency}'"
-    match = re.search(r"(?m)^\\s*dependencies\\s*\\{", source)
+    match = re.search(r"(?m)^\s*dependencies\s*\{", source)
     if match:
         brace = source.find("{", match.start())
         depth = 0
@@ -53,10 +53,10 @@ if dependency not in source:
                     break
         if end is None:
             raise SystemExit("Unclosed Gradle dependencies block")
-        source = source[:end] + "\\n" + line + "\\n" + source[end:]
+        source = source[:end] + "\n" + line + "\n" + source[end:]
     else:
         # Some recent Flutter templates omit an app-level dependencies block.
-        source = source.rstrip() + "\\n\\ndependencies {\\n" + line + "\\n}\\n"
+        source = source.rstrip() + "\n\ndependencies {\n" + line + "\n}\n"
     gradle.write_text(source, encoding="utf-8")
 
 text = manifest.read_text(encoding="utf-8")
