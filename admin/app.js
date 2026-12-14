@@ -2631,7 +2631,7 @@ async function loadProductReservations() {
   setMessage("productReservationsMsg", "");
   try {
     const { data, error } = await supabase.from("product_reservations")
-      .select("id,product_id,product_name,user_id,customer_name,customer_phone,quantity,unit_price,status,deposit_amount,deposit_status,customer_note,admin_note,created_at")
+      .select("id,product_id,product_name,user_id,customer_name,customer_phone,quantity,unit_price,status,deposit_amount,deposit_status,deposit_receipt_url,deposit_review_note,deposit_paid_at,customer_note,admin_note,created_at")
       .order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     container.replaceChildren();
@@ -2641,7 +2641,44 @@ async function loadProductReservations() {
     data.forEach(row => {
       const card = document.createElement("article"); card.className = "item";
       const info = document.createElement("div"); info.className = "info";
-      info.textContent = `${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — السعر وقت الحجز: ${Number(row.unit_price).toFixed(2)} د.ل — العربون: ${Number(row.deposit_amount||0).toFixed(2)} د.ل — حالة العربون: ${row.deposit_status||"not_required"} — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
+      const totalAmount = Number(row.unit_price || 0) * Number(row.quantity || 0);\n      const depositAmount = Number(row.deposit_amount || 0);\n      const receivedAmount = row.deposit_status === "approved" ? depositAmount : 0;\n      const remainingAmount = Math.max(0, totalAmount - receivedAmount);\n      info.textContent = `حجز #${row.id} — ${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — الإجمالي: ${totalAmount.toFixed(2)} د.ل — العربون: ${depositAmount.toFixed(2)} د.ل — المقبوض المعتمد: ${receivedAmount.toFixed(2)} د.ل — المتبقي: ${remainingAmount.toFixed(2)} د.ل — حالة العربون: ${row.deposit_status||"not_required"} — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
+      if (row.deposit_receipt_url) {
+        const receipt = document.createElement("p");
+        receipt.textContent = "إيصال العربون: ";
+        const {data:signed,error:signedError} = await supabase.storage.from("receipts").createSignedUrl(row.deposit_receipt_url, 600);
+        if (!signedError && signed?.signedUrl) {
+          const link=document.createElement("a"); link.href=signed.signedUrl; link.target="_blank"; link.rel="noopener"; link.textContent="فتح إيصال التحويل"; receipt.append(link);
+        } else { receipt.append("تعذر فتح الإيصال: " + (signedError?.message || "المسار غير صالح")); }
+        card.append(receipt);
+      } else if (Number(row.deposit_amount || 0) > 0) {
+        const missing=document.createElement("p"); missing.textContent="لم يرفق العميل إيصال العربون بعد."; card.append(missing);
+      }
+      const depositReview = document.createElement("textarea");
+      depositReview.rows=2; depositReview.maxLength=500;
+      depositReview.placeholder="ملاحظة مراجعة العربون / سبب الرفض";
+      depositReview.value=row.deposit_review_note || "";
+      if (row.deposit_status === "submitted") {
+        const approve=makeButton("اعتماد إيصال العربون",async()=>{
+          approve.disabled=true;
+          try {
+            const {error:e}=await supabase.from("product_reservations").update({deposit_status:"approved",deposit_review_note:depositReview.value.trim(),deposit_paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id);
+            if(e) throw e;
+            setMessage("productReservationsMsg","تم اعتماد العربون. يمكنك الآن تأكيد الحجز.");
+            await loadProductReservations();
+          } catch(e) { alert("تعذر اعتماد العربون: "+(e.message||e)); approve.disabled=false; }
+        });
+        const reject=makeButton("رفض الإيصال",async()=>{
+          if(!depositReview.value.trim()){alert("اكتب سبب رفض الإيصال أولاً.");depositReview.focus();return;}
+          reject.disabled=true;
+          try {
+            const {error:e}=await supabase.from("product_reservations").update({deposit_status:"rejected",deposit_review_note:depositReview.value.trim(),deposit_paid_at:null,updated_at:new Date().toISOString()}).eq("id",row.id);
+            if(e) throw e;
+            setMessage("productReservationsMsg","تم رفض الإيصال ويمكن للعميل إعادة إرساله.");
+            await loadProductReservations();
+          } catch(e) { alert("تعذر رفض الإيصال: "+(e.message||e)); reject.disabled=false; }
+        });
+        card.append(depositReview,approve,reject);
+      } else if (row.deposit_status === "rejected") { card.append(depositReview); }
       const note = document.createElement("p"); note.textContent = row.customer_note ? `ملاحظة العميل: ${row.customer_note}` : "لا توجد ملاحظة من العميل.";
       const adminNote = document.createElement("textarea"); adminNote.rows=2; adminNote.maxLength=1000; adminNote.placeholder="ملاحظة داخلية للإدارة"; adminNote.value=row.admin_note||"";
       const status = document.createElement("select"); Object.entries(labels).forEach(([v,l])=>status.add(new Option(l,v))); status.value=row.status||"new";
