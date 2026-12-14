@@ -38,7 +38,7 @@ if dependency not in source:
         line = f'    implementation("{dependency}")'
     else:
         line = f"    implementation '{dependency}'"
-    match = re.search(r"(?m)^dependencies\\s*\\{", source)
+    match = re.search(r"(?m)^dependencies\s*\{", source)
     if not match:
         raise SystemExit("Gradle dependencies block not found")
     brace = source.find("{", match.start())
