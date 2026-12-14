@@ -54,7 +54,7 @@ if dependency not in source:
                 break
     if end is None:
         raise SystemExit("Unclosed Gradle dependencies block")
-    source = source[:end] + "\\n" + line + "\\n" + source[end:]
+    source = source[:end] + "\n" + line + "\n" + source[end:]
     gradle.write_text(source, encoding="utf-8")
 
 text = manifest.read_text(encoding="utf-8")
@@ -71,10 +71,10 @@ if "com.facebook.sdk.ApplicationId" not in text:
     text = text.replace(marker, metadata + "    " + marker, 1)
 elif "com.facebook.sdk.ClientToken" not in text:
     marker = "</application>"
-    text = text.replace(marker, '        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />\\n    ' + marker, 1)
+    text = text.replace(marker, '        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />\n    ' + marker, 1)
 
 if "android.permission.INTERNET" not in text:
-    text = text.replace("<application", '    <uses-permission android:name="android.permission.INTERNET" />\\n\\n    <application', 1)
+    text = text.replace("<application", '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application', 1)
 
 manifest.write_text(text, encoding="utf-8")
 # Verify only non-secret configuration values; never print the token.
