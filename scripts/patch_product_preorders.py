@@ -184,6 +184,22 @@ if h.count(old) != 1:
 h = h.replace(old, """                              child: Icon(p.isPreorder ? Icons.bookmark_add_rounded : Icons.shopping_cart_outlined, color: Colors.white, size: 17),
 """, 1)
 
+# The quick-action icon now depends on product data, so its SizedBox cannot
+# remain const. Remove const only from this exact icon container.
+old = """                            child: const SizedBox(
+                              width: 32,
+                              height: 30,
+                              child: Icon(p.isPreorder ? Icons.bookmark_add_rounded : Icons.shopping_cart_outlined, color: Colors.white, size: 17),
+"""
+new = """                            child: SizedBox(
+                              width: 32,
+                              height: 30,
+                              child: Icon(p.isPreorder ? Icons.bookmark_add_rounded : Icons.shopping_cart_outlined, color: Colors.white, size: 17),
+"""
+if h.count(old) != 1:
+    raise SystemExit(f"Dynamic preorder icon const-container anchor mismatch: {h.count(old)}")
+h = h.replace(old, new, 1)
+
 # Persist every modified Flutter source file. Without these writes the patch
 # only changed in-memory strings and the release workflow continued unchanged.
 model.write_text(m, encoding="utf-8")
