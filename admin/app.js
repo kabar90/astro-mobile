@@ -502,6 +502,7 @@ document.querySelectorAll("nav button").forEach(button => {
 
     const views = [
       "products",
+      "productReservations",
       "categories",
       "offers",
       "orders",
@@ -527,6 +528,10 @@ document.querySelectorAll("nav button").forEach(button => {
 
     if (button.dataset.view === "products") {
       await loadProducts();
+    }
+
+    if (button.dataset.view === "productReservations") {
+      await loadProductReservations();
     }
 
     if (button.dataset.view === "categories") {
@@ -588,6 +593,8 @@ function resetForm() {
   $("preview").classList.add("hide");
 
   $("active").checked = true;
+  if ($("availabilityType")) $("availabilityType").value = "in_stock";
+  if ($("preorderLeadTime")) $("preorderLeadTime").value = "";
 
   if ($("rewardEnabled")) $("rewardEnabled").checked = false;
   if ($("rewardPoints")) $("rewardPoints").value = "0";
@@ -858,6 +865,8 @@ $("form")?.addEventListener("submit", async (event) => {
       subcategory_id: $("subcategory").value || null,
       price: Number($("price").value),
       stock: Number($("stock").value),
+      availability_type: $("availabilityType")?.value === "preorder" ? "preorder" : "in_stock",
+      preorder_lead_time: $("availabilityType")?.value === "preorder" ? ($("preorderLeadTime")?.value.trim() || null) : null,
       reward_points: rewardPoints,
       description: $("description").value.trim(),
       colors: colors,
@@ -1554,6 +1563,8 @@ async function loadProducts() {
       renderProductSubcategoryOptions(product.subcategory_id || "");
       $("price").value = product.price ?? 0;
       $("stock").value = product.stock ?? 0;
+      if ($("availabilityType")) $("availabilityType").value = product.availability_type === "preorder" ? "preorder" : "in_stock";
+      if ($("preorderLeadTime")) $("preorderLeadTime").value = product.preorder_lead_time || "";
       if ($("rewardPoints")) $("rewardPoints").value = String(product.reward_points ?? 0);
       if ($("rewardEnabled")) $("rewardEnabled").checked = Number(product.reward_points ?? 0) > 0;
       $("description").value = product.description || "";
@@ -2460,3 +2471,39 @@ document.querySelector('[data-view="sendNotifications"]')?.addEventListener("cli
   $("sendNotifications")?.classList.remove("hide");
 });
 
+
+
+// ========================================
+// حجوزات المنتجات المتوفرة عند الطلب
+// ========================================
+async function loadProductReservations() {
+  const container = $("productReservationsList");
+  if (!container) return;
+  container.textContent = "جارٍ تحميل الحجوزات...";
+  setMessage("productReservationsMsg", "");
+  try {
+    const { data, error } = await supabase.from("product_reservations")
+      .select("id,product_id,product_name,user_id,customer_name,customer_phone,quantity,unit_price,status,customer_note,admin_note,created_at")
+      .order("created_at", { ascending: false }).limit(300);
+    if (error) throw error;
+    container.replaceChildren();
+    if (!data?.length) { container.textContent = "لا توجد حجوزات حتى الآن."; setMessage("productReservationsMsg", "عدد الحجوزات: 0"); return; }
+    setMessage("productReservationsMsg", `عدد الحجوزات: ${data.length}`);
+    const labels = {new:"جديد",confirmed:"تم التأكيد",arrived:"وصل المنتج",completed:"مكتمل",cancelled:"ملغي"};
+    data.forEach(row => {
+      const card = document.createElement("article"); card.className = "item";
+      const info = document.createElement("div"); info.className = "info";
+      info.textContent = `${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — السعر وقت الحجز: ${Number(row.unit_price).toFixed(2)} د.ل — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
+      const note = document.createElement("p"); note.textContent = row.customer_note ? `ملاحظة العميل: ${row.customer_note}` : "لا توجد ملاحظة من العميل.";
+      const adminNote = document.createElement("textarea"); adminNote.rows=2; adminNote.maxLength=1000; adminNote.placeholder="ملاحظة داخلية للإدارة"; adminNote.value=row.admin_note||"";
+      const status = document.createElement("select"); Object.entries(labels).forEach(([v,l])=>status.add(new Option(l,v))); status.value=row.status||"new";
+      const save = makeButton("حفظ الحالة والملاحظة", async()=>{
+        save.disabled=true;
+        try { const {error:e}=await supabase.from("product_reservations").update({status:status.value,admin_note:adminNote.value.trim(),updated_at:new Date().toISOString()}).eq("id",row.id); if(e)throw e; setMessage("productReservationsMsg",`تم تحديث الحجز رقم ${row.id}.`); }
+        catch(e){alert(`تعذر تحديث الحجز: ${e.message||e}`);} finally{save.disabled=false;}
+      });
+      card.append(info,note,status,adminNote,save); container.append(card);
+    });
+  } catch(error) { container.textContent=`تعذر تحميل الحجوزات: ${error.message||error}`; setMessage("productReservationsMsg","تعذر تحميل الحجوزات.",true); }
+}
+$("refreshProductReservations")?.addEventListener("click", loadProductReservations);
