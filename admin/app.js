@@ -301,6 +301,18 @@ async function subscribeToNewReservations() {
     lastNotifiedReservationId = Number(latest[0].id) || 0;
   }
 
+  // Show the newest still-pending reservation when the admin opens the dashboard,
+  // including reservations created before this realtime subscription was deployed.
+  const { data: pendingReservations, error: pendingError } = await supabase
+    .from("product_reservations")
+    .select("id,product_name,customer_name")
+    .eq("status", "new")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (!pendingError && pendingReservations?.length) {
+    showNewReservationAlert(pendingReservations[0]);
+  }
+
   reservationsRealtimeChannel = supabase.channel("astro-admin-product-reservations-live")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "product_reservations" }, async (payload) => {
       if (!payload?.new?.id) return;
