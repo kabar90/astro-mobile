@@ -48,6 +48,8 @@ jobs:
           sed -n '1,100p' astro_mobile/pubspec.yaml
           echo "Approved source archive extracted; current APK patch sequence follows."
 
+          python3 scripts/strip_legacy_notifications.py
+
       - name: Preserve extracted customer app source for controlled feature patching
         run: |
           set -euo pipefail
@@ -63,8 +65,6 @@ jobs:
           path: /tmp/astro-mobile-source-inspection.zip
           if-no-files-found: error
           retention-days: 2
-
-          python3 scripts/strip_legacy_notifications.py
 
       - name: Add searchable delivery city picker
         run: |
