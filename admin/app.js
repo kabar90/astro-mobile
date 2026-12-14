@@ -2641,7 +2641,8 @@ async function loadProductReservations() {
     data.forEach(row => {
       const card = document.createElement("article"); card.className = "item";
       const info = document.createElement("div"); info.className = "info";
-      const totalAmount = Number(row.unit_price || 0) * Number(row.quantity || 0);\n      const depositAmount = Number(row.deposit_amount || 0);\n      const receivedAmount = row.deposit_status === "approved" ? depositAmount : 0;\n      const remainingAmount = Math.max(0, totalAmount - receivedAmount);\n      info.textContent = `حجز #${row.id} — ${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — الإجمالي: ${totalAmount.toFixed(2)} د.ل — العربون: ${depositAmount.toFixed(2)} د.ل — المقبوض المعتمد: ${receivedAmount.toFixed(2)} د.ل — المتبقي: ${remainingAmount.toFixed(2)} د.ل — حالة العربون: ${row.deposit_status||"not_required"} — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
+      const totalAmount = Number(row.unit_price || 0) * Number(row.quantity || 0);
+      const depositAmount = Number(row.deposit_amount || 0);\n      const receivedAmount = row.deposit_status === "approved" ? depositAmount : 0;\n      const remainingAmount = Math.max(0, totalAmount - receivedAmount);\n      info.textContent = `حجز #${row.id} — ${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — الإجمالي: ${totalAmount.toFixed(2)} د.ل — العربون: ${depositAmount.toFixed(2)} د.ل — المقبوض المعتمد: ${receivedAmount.toFixed(2)} د.ل — المتبقي: ${remainingAmount.toFixed(2)} د.ل — حالة العربون: ${row.deposit_status||"not_required"} — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
       if (row.deposit_receipt_url) {
         const receipt = document.createElement("p");
         receipt.textContent = "إيصال العربون: ";
@@ -2687,6 +2688,9 @@ async function loadProductReservations() {
         try {
           const previousStatus = row.status || "new";
           const newStatus = status.value;
+          if (Number(row.deposit_amount || 0) > 0 && ["confirmed","arrived","completed"].includes(newStatus) && row.deposit_status !== "approved") {
+            throw new Error("لا يمكن تأكيد الحجز قبل اعتماد إيصال العربون.");
+          }
           const {error:e}=await supabase.from("product_reservations")
             .update({status:newStatus,admin_note:adminNote.value.trim(),updated_at:new Date().toISOString()})
             .eq("id",row.id);
