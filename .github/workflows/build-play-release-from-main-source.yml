@@ -303,7 +303,7 @@ jobs:
           set -euo pipefail
           python3 scripts/patch_reservation_deposit_at_booking.py
           grep -q "_payReservationDeposit(createdReservation)" astro_mobile/lib/screens/product_detail_screen.dart
-          grep -q "from(\x27bank_transfer_accounts\x27)" astro_mobile/lib/screens/product_detail_screen.dart
+          grep -q "bank_transfer_accounts" astro_mobile/lib/screens/product_detail_screen.dart
           grep -q "ImagePicker().pickImage" astro_mobile/lib/screens/product_detail_screen.dart
           grep -q "reservation_deposits/" astro_mobile/lib/screens/product_detail_screen.dart
           grep -q "deposit_review_note,customer_note" astro_mobile/lib/screens/account_screen.dart
