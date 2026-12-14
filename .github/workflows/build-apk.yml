@@ -512,3 +512,5 @@ jobs:
           test -f astro_mobile/build/app/outputs/flutter-apk/app-release.apk
           gh release upload v1.0.0 astro_mobile/build/app/outputs/flutter-apk/app-release.apk --repo "${GITHUB_REPOSITORY}" --clobber
           echo "Updated v1.0.0 app-release.apk in place; the existing download URL is preserved."
+
+# Facebook Gradle dependencies fallback fix
