@@ -307,6 +307,18 @@ jobs:
         working-directory: astro_mobile
         run: flutter create --platforms=android .
 
+      - name: Restore Firebase notifications and Android permission
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          python3 scripts/install_new_fcm_client.py
+          grep -q "AstroFcmService.instance.initialize()" astro_mobile/lib/main.dart
+          grep -q "android.permission.POST_NOTIFICATIONS" astro_mobile/android/app/src/main/AndroidManifest.xml
+          grep -q "firebase_messaging" astro_mobile/pubspec.yaml
+          test -s astro_mobile/android/app/google-services.json
+          echo "FCM client, Firebase configuration, and Android notification permission restored and verified."
+
       - name: Set unique Android application ID for new Play Console listing
         run: |
           set -e
