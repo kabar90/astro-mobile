@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 const adminUrl = 'https://kabar90.github.io/astro-mobile/?utm_source=chatgpt.com';
 const adminEmail = 'ahmedkabar.ak@gmail.com';
@@ -64,9 +66,39 @@ class _AdminHomeState extends State<AdminHome> {
           pageReady = true;
           _syncTokenToAdminSession();
         },
-      ))
-      ..loadRequest(Uri.parse(adminUrl));
+      ));
+
+    // Android WebView does not open HTML <input type="file"> controls unless
+    // the native file-selector callback is connected to an Android picker.
+    final platformController = controller.platform;
+    if (platformController is AndroidWebViewController) {
+      unawaited(platformController.setOnShowFileSelector(_handleFileSelection));
+    }
+
+    controller.loadRequest(Uri.parse(adminUrl));
     _initializeMessaging();
+  }
+
+  Future<List<String>> _handleFileSelection(FileSelectorParams params) async {
+    try {
+      final acceptsImages = params.acceptTypes.any(
+        (type) => type.toLowerCase().contains('image'),
+      );
+      final result = await FilePicker.platform.pickFiles(
+        type: acceptsImages ? FileType.image : FileType.any,
+        allowMultiple: params.mode == FileSelectorMode.openMultiple,
+        withData: false,
+      );
+      if (result == null) return <String>[];
+
+      return result.files
+          .where((file) => file.path != null && file.path!.isNotEmpty)
+          .map((file) => Uri.file(file.path!).toString())
+          .toList(growable: false);
+    } catch (e) {
+      setStatus('تعذر فتح معرض الصور أو مدير الملفات: $e');
+      return <String>[];
+    }
   }
 
   Future<void> _initializeMessaging() async {
