@@ -1591,6 +1591,20 @@ async function loadProducts() {
       });
     });
 
+    const visibility = makeButton(product.is_active ? "إيقاف العرض" : "إظهار المنتج", async () => {
+      visibility.disabled = true;
+      try {
+        const { error } = await supabase.from("products")
+          .update({ is_active: !product.is_active, updated_at: new Date().toISOString() })
+          .eq("id", product.id);
+        if (error) throw error;
+        await loadProducts();
+      } catch (error) {
+        alert(`تعذر تغيير حالة عرض المنتج: ${error.message || error}`);
+        visibility.disabled = false;
+      }
+    });
+
     const del = makeButton("حذف", async () => {
       if (!confirm("هل تريد حذف هذا المنتج؟")) return;
 
@@ -1606,7 +1620,7 @@ async function loadProducts() {
       }
     });
 
-    item.append(img, info, edit, del);
+    item.append(img, info, edit, visibility, del);
 
     container.append(item);
   });
