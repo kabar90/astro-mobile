@@ -277,7 +277,7 @@ class _AstroCustomerReservationsScreenState extends State<AstroCustomerReservati
     if (user == null) return <Map<String, dynamic>>[];
     final rows = await Supabase.instance.client
         .from('product_reservations')
-        .select('id,product_name,quantity,unit_price,status,customer_note,admin_note,created_at,updated_at')
+        .select('id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,customer_note,admin_note,created_at,updated_at')
         .eq('user_id', user.id)
         .order('created_at', ascending: false)
         .limit(100);
@@ -385,6 +385,12 @@ class _AstroCustomerReservationsScreenState extends State<AstroCustomerReservati
                   Text('الكمية: ' + (row['quantity'] ?? 1).toString(), style: const TextStyle(color: Colors.white70)),
                   Text('السعر وقت الحجز: ' + price.toStringAsFixed(2) + ' د.ل',
                     style: const TextStyle(color: Colors.white70)),
+                  if (((row['deposit_amount'] as num?)?.toDouble() ?? 0) > 0) ...[
+                    Text('العربون المطلوب: ' + ((row['deposit_amount'] as num).toDouble()).toStringAsFixed(2) + ' د.ل',
+                      style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold)),
+                    Text('حالة العربون: ' + ((row['deposit_status'] ?? 'pending') == 'approved' ? 'تم قبول العربون' : (row['deposit_status'] ?? 'pending') == 'submitted' ? 'الإيصال قيد المراجعة' : (row['deposit_status'] ?? 'pending') == 'rejected' ? 'العربون مرفوض' : 'بانتظار دفع العربون'),
+                      style: const TextStyle(color: Colors.white70)),
+                  ],
                   if ((row['customer_note'] ?? '').toString().trim().isNotEmpty)
                     Text('ملاحظتك: ' + row['customer_note'].toString(), style: const TextStyle(color: Colors.white70)),
                   if ((row['admin_note'] ?? '').toString().trim().isNotEmpty) ...[
