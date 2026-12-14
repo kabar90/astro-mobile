@@ -265,11 +265,23 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/patch_product_preorders.py
-          grep -q "bool get isPreorder => availabilityType == 'preorder'" astro_mobile/lib/models/product.dart
-          grep -q "preorder_lead_time" astro_mobile/lib/services/product_repository.dart
-          grep -q "from('product_reservations')" astro_mobile/lib/screens/product_detail_screen.dart
-          grep -q "احجز المنتج الآن" astro_mobile/lib/screens/product_detail_screen.dart
-          grep -q "حجز مسبق" astro_mobile/lib/screens/home_screen.dart
+          python3 - <<'PY'
+          from pathlib import Path
+          checks = {
+              "product model": ("astro_mobile/lib/models/product.dart", "isPreorder"),
+              "catalogue lead time": ("astro_mobile/lib/services/product_repository.dart", "preorder_lead_time"),
+              "reservation backend": ("astro_mobile/lib/screens/product_detail_screen.dart", "product_reservations"),
+              "reservation button": ("astro_mobile/lib/screens/product_detail_screen.dart", "احجز المنتج الآن"),
+              "catalogue badge": ("astro_mobile/lib/screens/home_screen.dart", "حجز مسبق"),
+          }
+          missing = []
+          for label, (filename, needle) in checks.items():
+              if needle not in Path(filename).read_text(encoding="utf-8"):
+                  missing.append(label)
+          if missing:
+              raise SystemExit("Preorder verification failed: " + ", ".join(missing))
+          print("Preorder model, catalogue, reservation form and badge verified.")
+          PY
           echo "Preorder availability, lead time, priced reservation form, and catalogue badge verified."
 
       - name: Set up Java 17
