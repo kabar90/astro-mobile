@@ -27,7 +27,7 @@ m=m.replace(anchor,"  bool get isPreorder => availabilityType == 'preorder';\n\n
 anchor="        'allow_points_payment': product.allowPointsPayment,\n"
 if r.count(anchor)!=1: raise SystemExit("Product cache serialization anchor mismatch.")
 r=r.replace(anchor,anchor+"        'availability_type': product.availabilityType,\n        'preorder_lead_time': product.preorderLeadTime,\n        'reservation_deposit_amount': product.reservationDepositAmount,\n",1)
-old="id,name,price,category,stock,image_url,is_active,colors,subcategory_id,reward_points,allow_points_payment,reservation_deposit_amount"
+old="id,name,price,category,stock,image_url,is_active,colors,subcategory_id,reward_points,allow_points_payment"
 if r.count(old)!=2: raise SystemExit(f"Expected two catalogue select lists, found {r.count(old)}.")
 r=r.replace(old,old+",availability_type,preorder_lead_time")
 
