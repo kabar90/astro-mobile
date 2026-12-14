@@ -48,6 +48,22 @@ jobs:
           sed -n '1,100p' astro_mobile/pubspec.yaml
           echo "Approved source archive extracted; current APK patch sequence follows."
 
+      - name: Preserve extracted customer app source for controlled feature patching
+        run: |
+          set -euo pipefail
+          test -d astro_mobile/lib
+          zip -qr /tmp/astro-mobile-source-inspection.zip astro_mobile/lib
+          test -s /tmp/astro-mobile-source-inspection.zip
+          echo "Customer Flutter source archive prepared for the next implementation step."
+
+      - name: Upload extracted customer app source for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASTRO-MOBILE-SOURCE-INSPECTION
+          path: /tmp/astro-mobile-source-inspection.zip
+          if-no-files-found: error
+          retention-days: 2
+
           python3 scripts/strip_legacy_notifications.py
 
       - name: Add searchable delivery city picker
