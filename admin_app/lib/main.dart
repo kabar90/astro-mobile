@@ -246,3 +246,5 @@ class _AdminHomeState extends State<AdminHome> {
     ]),
   );
 }
+
+// Admin APK rebuild marker: keep the native dashboard container aligned with the latest web dashboard.
