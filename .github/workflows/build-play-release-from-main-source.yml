@@ -12,6 +12,7 @@ on:
       - "scripts/patch_home_offers_uniform.py"
       - "scripts/patch_home_bundle_original_prices.py"
       - "scripts/patch_product_preorders.py"
+      - "scripts/patch_product_preorder_cart_guard.py"
   workflow_dispatch:
 
 permissions:
@@ -283,6 +284,15 @@ jobs:
           print("Preorder model, catalogue, reservation form and badge verified.")
           PY
           echo "Preorder availability, lead time, priced reservation form, and catalogue badge verified."
+
+      - name: Keep preorder products out of purchase cart
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_product_preorder_cart_guard.py
+          grep -q "if (product.isPreorder) return" astro_mobile/lib/services/cart_service.dart
+          grep -q "removePreorderProductsFromCart" astro_mobile/lib/services/cart_service.dart
+          grep -q "'availability_type': product!.availabilityType" astro_mobile/lib/services/cart_service.dart
+          echo "Preorder products cannot enter checkout cart; stale saved cart entries are reconciled against Supabase."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
