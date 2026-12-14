@@ -11,6 +11,7 @@ on:
       - "scripts/patch_forced_app_update.py"
       - "scripts/patch_home_offers_uniform.py"
       - "scripts/patch_home_bundle_original_prices.py"
+      - "scripts/patch_product_preorders.py"
   workflow_dispatch:
 
 permissions:
@@ -49,22 +50,6 @@ jobs:
           echo "Approved source archive extracted; current APK patch sequence follows."
 
           python3 scripts/strip_legacy_notifications.py
-
-      - name: Preserve extracted customer app source for controlled feature patching
-        run: |
-          set -euo pipefail
-          test -d astro_mobile/lib
-          zip -qr /tmp/astro-mobile-source-inspection.zip astro_mobile/lib
-          test -s /tmp/astro-mobile-source-inspection.zip
-          echo "Customer Flutter source archive prepared for the next implementation step."
-
-      - name: Upload extracted customer app source for inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: ASTRO-MOBILE-SOURCE-INSPECTION
-          path: /tmp/astro-mobile-source-inspection.zip
-          if-no-files-found: error
-          retention-days: 2
 
       - name: Add searchable delivery city picker
         run: |
