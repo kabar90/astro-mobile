@@ -2631,7 +2631,7 @@ async function loadProductReservations() {
   setMessage("productReservationsMsg", "");
   try {
     const { data, error } = await supabase.from("product_reservations")
-      .select("id,product_id,product_name,user_id,customer_name,customer_phone,quantity,unit_price,status,customer_note,admin_note,created_at")
+      .select("id,product_id,product_name,user_id,customer_name,customer_phone,quantity,unit_price,status,deposit_amount,deposit_status,customer_note,admin_note,created_at")
       .order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     container.replaceChildren();
@@ -2641,7 +2641,7 @@ async function loadProductReservations() {
     data.forEach(row => {
       const card = document.createElement("article"); card.className = "item";
       const info = document.createElement("div"); info.className = "info";
-      info.textContent = `${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — السعر وقت الحجز: ${Number(row.unit_price).toFixed(2)} د.ل — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
+      info.textContent = `${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — السعر وقت الحجز: ${Number(row.unit_price).toFixed(2)} د.ل — العربون: ${Number(row.deposit_amount||0).toFixed(2)} د.ل — حالة العربون: ${row.deposit_status||"not_required"} — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
       const note = document.createElement("p"); note.textContent = row.customer_note ? `ملاحظة العميل: ${row.customer_note}` : "لا توجد ملاحظة من العميل.";
       const adminNote = document.createElement("textarea"); adminNote.rows=2; adminNote.maxLength=1000; adminNote.placeholder="ملاحظة داخلية للإدارة"; adminNote.value=row.admin_note||"";
       const status = document.createElement("select"); Object.entries(labels).forEach(([v,l])=>status.add(new Option(l,v))); status.value=row.status||"new";
