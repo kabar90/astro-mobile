@@ -14,6 +14,7 @@ on:
       - "scripts/patch_product_preorders.py"
       - "scripts/patch_product_preorder_cart_guard.py"
       - "scripts/patch_reservation_deposit_ui.py"
+      - "scripts/patch_reservation_deposit_at_booking.py"
   workflow_dispatch:
 
 permissions:
@@ -296,6 +297,17 @@ jobs:
           grep -q "'deposit_status': 'submitted'" astro_mobile/lib/screens/account_screen.dart
           grep -q "image_picker:" astro_mobile/pubspec.yaml
           echo "Reservation bank transfer details, mandatory receipt upload, and customer review state verified."
+
+      - name: Require immediate deposit payment and receipt during reservation
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_reservation_deposit_at_booking.py
+          grep -q "_payReservationDeposit(createdReservation)" astro_mobile/lib/screens/product_detail_screen.dart
+          grep -q "from(\x27bank_transfer_accounts\x27)" astro_mobile/lib/screens/product_detail_screen.dart
+          grep -q "ImagePicker().pickImage" astro_mobile/lib/screens/product_detail_screen.dart
+          grep -q "reservation_deposits/" astro_mobile/lib/screens/product_detail_screen.dart
+          grep -q "deposit_review_note,customer_note" astro_mobile/lib/screens/account_screen.dart
+          echo "Reservation now immediately requests bank transfer and receipt upload; tracker can also retry."
 
       - name: Keep preorder products out of purchase cart
         run: |
