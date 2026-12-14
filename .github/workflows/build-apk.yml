@@ -561,3 +561,5 @@ jobs:
 # Facebook Gradle dependencies fallback fix
 
 # Validate corrected Facebook Gradle newline handling
+
+# Preorder reservation screen product binding fix: rebuild customer APK from main source.
