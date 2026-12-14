@@ -45,6 +45,10 @@ let ordersRealtimeChannel = null;
 let ordersPollingTimer = null;
 let lastNotifiedOrderId = 0;
 let orderNotificationIds = new Set();
+let reservationsRealtimeChannel = null;
+let reservationsPollingTimer = null;
+let lastNotifiedReservationId = 0;
+let reservationNotificationIds = new Set();
 
 let astroAdminServiceWorker = null;
 
@@ -216,6 +220,105 @@ async function subscribeToNewOrders() {
   }, 12000);
 }
 
+function showNewReservationAlert(reservation) {
+  let toast = document.getElementById("astroNewReservationToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "astroNewReservationToast";
+    toast.setAttribute("role", "alert");
+    toast.style.cssText = "position:fixed;z-index:100000;top:76px;left:18px;right:18px;max-width:460px;margin:auto;background:#5b2b91;color:#fff;padding:15px 18px;border-radius:12px;box-shadow:0 8px 28px #0004;font-weight:700;direction:rtl;cursor:pointer";
+    toast.addEventListener("click", () => {
+      document.querySelector('[data-view="productReservations"]')?.click();
+      toast.style.display = "none";
+    });
+    document.body.appendChild(toast);
+  }
+  toast.textContent = "حجز منتج جديد: " + (reservation.product_name || "منتج") +
+    " — العميل: " + (reservation.customer_name || "عميل") +
+    " — رقم الحجز #" + reservation.id + " (اضغط لعرض الحجوزات)";
+  toast.style.display = "block";
+  clearTimeout(window.astroNewReservationToastTimer);
+  window.astroNewReservationToastTimer = setTimeout(() => { toast.style.display = "none"; }, 12000);
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification("حجز منتج جديد في ASTRO MOBILE", {
+        body: (reservation.product_name || "منتج") + " — " + (reservation.customer_name || "عميل"),
+        tag: "astro-product-reservation-" + reservation.id
+      });
+    } catch (error) {
+      console.warn("ASTRO reservation browser notification failed:", error);
+    }
+  }
+}
+
+async function notifyAdminOfNewReservation(reservation) {
+  const id = Number(reservation?.id);
+  if (!currentUser || !Number.isSafeInteger(id) || id <= lastNotifiedReservationId || reservationNotificationIds.has(id)) return;
+  reservationNotificationIds.add(id);
+  lastNotifiedReservationId = Math.max(lastNotifiedReservationId, id);
+  showNewReservationAlert(reservation);
+  const view = document.querySelector('[data-view="productReservations"]');
+  if (view && !document.getElementById("productReservations")?.classList.contains("hide")) {
+    await loadProductReservations();
+  }
+}
+
+async function pollForNewReservations() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from("product_reservations")
+    .select("id,product_name,customer_name")
+    .order("id", { ascending: false })
+    .limit(1);
+  if (error) {
+    console.warn("ASTRO reservation fallback polling failed:", error.message);
+    return;
+  }
+  const newest = data?.[0];
+  if (!newest) return;
+  if (lastNotifiedReservationId === 0) {
+    lastNotifiedReservationId = Number(newest.id) || 0;
+    return;
+  }
+  if (Number(newest.id) > lastNotifiedReservationId) {
+    await notifyAdminOfNewReservation(newest);
+  }
+}
+
+async function subscribeToNewReservations() {
+  if (reservationsRealtimeChannel) {
+    await supabase.removeChannel(reservationsRealtimeChannel);
+    reservationsRealtimeChannel = null;
+  }
+  if (reservationsPollingTimer) clearInterval(reservationsPollingTimer);
+
+  const { data: latest, error } = await supabase
+    .from("product_reservations")
+    .select("id")
+    .order("id", { ascending: false })
+    .limit(1);
+  if (!error && latest?.length) {
+    lastNotifiedReservationId = Number(latest[0].id) || 0;
+  }
+
+  reservationsRealtimeChannel = supabase.channel("astro-admin-product-reservations-live")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "product_reservations" }, async (payload) => {
+      if (!payload?.new?.id) return;
+      await notifyAdminOfNewReservation(payload.new);
+    })
+    .subscribe((status) => {
+      console.log("ASTRO product reservations realtime:", status);
+      const statusEl = $("productReservationsMsg");
+      if (statusEl && currentUser && (status === "CHANNEL_ERROR" || status === "TIMED_OUT")) {
+        statusEl.textContent = "تنبيه: الاتصال الفوري بالحجوزات غير مستقر؛ يعمل الفحص الاحتياطي تلقائياً.";
+      }
+    });
+
+  reservationsPollingTimer = setInterval(() => {
+    pollForNewReservations().catch(error => console.warn("ASTRO reservation polling error:", error));
+  }, 12000);
+}
+
 async function showSession(session) {
   const user = session?.user;
 
@@ -240,6 +343,7 @@ async function showSession(session) {
       loadDeliveryCities()
     ]);
     subscribeToNewOrders();
+    subscribeToNewReservations();
 
   } else {
     currentUser = null;
@@ -250,6 +354,14 @@ async function showSession(session) {
     if (ordersPollingTimer) {
       clearInterval(ordersPollingTimer);
       ordersPollingTimer = null;
+    }
+    if (reservationsRealtimeChannel) {
+      supabase.removeChannel(reservationsRealtimeChannel);
+      reservationsRealtimeChannel = null;
+    }
+    if (reservationsPollingTimer) {
+      clearInterval(reservationsPollingTimer);
+      reservationsPollingTimer = null;
     }
 
     if (user) {
