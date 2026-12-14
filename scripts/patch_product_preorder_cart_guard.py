@@ -21,8 +21,8 @@ if "'availability_type': product!.availabilityType" not in s:
 
 # Defense in depth: no code path may put a preorder product into the purchase cart.
 if "if (product.isPreorder) return;" not in s:
-    pattern = re.compile(r"(\\bvoid\\s+add\\s*\\(\\s*Product\\s+product\\b[^)]*\\)\\s*\\{)")
-    s2, count = pattern.subn(r"\\1\n    if (product.isPreorder) return;", s, count=1)
+    pattern = re.compile(r"(\bvoid\s+add\s*\(\s*Product\s+product\b[^)]*\)\s*\{)")
+    s2, count = pattern.subn(r"\1\n    if (product.isPreorder) return;", s, count=1)
     if count != 1:
         raise SystemExit("Could not identify CartService.add(Product...) to guard preorder products")
     s = s2
