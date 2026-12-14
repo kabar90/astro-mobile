@@ -367,6 +367,15 @@ jobs:
           set -euo pipefail
           python3 scripts/configure_facebook_sdk.py
 
+      - name: Instrument ASTRO MOBILE store events for Meta App Events
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_facebook_app_events.py
+          grep -q "fb_mobile_add_to_cart" astro_mobile/lib/services/meta_app_events.dart
+          grep -q "fb_mobile_purchase" astro_mobile/lib/services/meta_app_events.dart
+          grep -q "ly.astromobile.store/meta_app_events" astro_mobile/android/app/src/main/kotlin/ly/astromobile/store/MainActivity.kt
+          echo "Meta app events bridge and store event hooks verified."
+
       - name: Set Android launcher app name to Astro Mobile
         run: |
           set -euo pipefail
