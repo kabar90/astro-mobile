@@ -3,9 +3,7 @@ import re
 
 root = Path("astro_mobile")
 cart = root / "lib/services/cart_service.dart"
-screen = root / "lib/screens/cart_screen.dart"
-
-for p in (cart, screen):
+for p in (cart,):
     if not p.is_file():
         raise SystemExit(f"Required source missing: {p}")
 
@@ -67,23 +65,5 @@ if "Future<void> removePreorderProductsFromCart()" not in s:
     s = s.replace(anchor, method + anchor, 1)
 
 cart.write_text(s, encoding="utf-8")
-
-# Remove any stale preorder item from the purchase cart when the cart screen opens.
-d = screen.read_text(encoding="utf-8")
-if "removePreorderProductsFromCart()" not in d:
-    match = re.search(r"(?m)^class\s+(\w+)\s+extends\s+State<CartScreen>\s*\{", d)
-    if not match:
-        raise SystemExit("Could not identify the CartScreen State class")
-    class_anchor = match.group(0)
-    class_name = match.group(1)
-    init = class_anchor + """
-  @override
-  void initState() {
-    super.initState();
-    CartService.instance.removePreorderProductsFromCart();
-  }
-"""
-    d = d.replace(class_anchor, init, 1)
-screen.write_text(d, encoding="utf-8")
 
 print("Preorder products are excluded from purchase cart; legacy cart snapshots are reconciled against Supabase.")
