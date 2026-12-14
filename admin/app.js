@@ -1550,8 +1550,12 @@ async function loadProducts() {
       : "";
 
     const subcategoryName = getCategoryById(product.subcategory_id)?.name;
+    const availabilityLabel = product.availability_type === "preorder" ? "حجز عند الطلب" : "شراء مباشر";
+    const leadTimeLabel = product.availability_type === "preorder" && product.preorder_lead_time
+      ? ` — مدة التوفير: ${product.preorder_lead_time}`
+      : "";
     info.textContent =
-      `${product.name} — ${product.category || "بدون قسم"}${subcategoryName ? ` / ${subcategoryName}` : ""} — ${product.price} د.ل — المخزون: ${product.stock} — نقاط المكافآت: ${Number(product.reward_points ?? 0)} لكل قطعة — الألوان: ${colorsText || "غير محددة"} — ${product.is_active ? "ظاهر" : "مخفي"}`;
+      `${product.name} — ${product.category || "بدون قسم"}${subcategoryName ? ` / ${subcategoryName}` : ""} — ${product.price} د.ل — ${availabilityLabel}${leadTimeLabel} — المخزون: ${product.stock} — نقاط المكافآت: ${Number(product.reward_points ?? 0)} لكل قطعة — الألوان: ${colorsText || "غير محددة"} — ${product.is_active ? "ظاهر" : "مخفي"}`;
 
     const edit = makeButton("تعديل", () => {
       resetForm();
