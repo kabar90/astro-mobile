@@ -241,3 +241,187 @@ detail.write_text(d, encoding="utf-8")
 home.write_text(h, encoding="utf-8")
 
 print("Preorder model, catalogue fields, reservation form, and customer UI patched and saved.")
+
+
+# Customer reservation tracker: private to the authenticated account.
+home = Path("astro_mobile/lib/screens/home_screen.dart")
+h = home.read_text(encoding="utf-8")
+if "AstroCustomerReservationsScreen" not in h:
+    imp = "import 'package:supabase_flutter/supabase_flutter.dart';"
+    if imp not in h:
+        pos = h.find("\n", h.find("import "))
+        if pos < 0: raise SystemExit("Home screen import section not found.")
+        h = h[:pos + 1] + imp + "\n" + h[pos + 1:]
+    anchor = """            actions: [
+              const SizedBox(width: 7),
+              AnimatedBuilder(
+                animation: CartService.instance,"""
+    replacement = """            actions: [
+              IconButton(
+                tooltip: 'حجوزاتي',
+                icon: const Icon(Icons.bookmark_outline_rounded),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AstroCustomerReservationsScreen()),
+                ),
+              ),
+              const SizedBox(width: 7),
+              AnimatedBuilder(
+                animation: CartService.instance,"""
+    if h.count(anchor) != 1:
+        raise SystemExit("Home AppBar anchor mismatch; refusing unsafe insertion.")
+    h = h.replace(anchor, replacement, 1)
+    screen = r'''
+class AstroCustomerReservationsScreen extends StatefulWidget {
+  const AstroCustomerReservationsScreen({super.key});
+  @override
+  State<AstroCustomerReservationsScreen> createState() => _AstroCustomerReservationsScreenState();
+}
+
+class _AstroCustomerReservationsScreenState extends State<AstroCustomerReservationsScreen> {
+  static const Color bg = Color(0xFF050B20);
+  static const Color surface = Color(0xFF0D1940);
+  static const Color accent = Color(0xFF38BDF8);
+  late Future<List<Map<String, dynamic>>> future;
+
+  @override
+  void initState() {
+    super.initState();
+    future = loadRows();
+  }
+
+  Future<List<Map<String, dynamic>>> loadRows() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return <Map<String, dynamic>>[];
+    final rows = await Supabase.instance.client
+        .from('product_reservations')
+        .select('id,product_name,quantity,unit_price,status,customer_note,created_at,updated_at')
+        .eq('user_id', user.id)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<void> refreshRows() async {
+    final next = loadRows();
+    setState(() => future = next);
+    await next;
+  }
+
+  String statusText(String value) {
+    const labels = {
+      'new': 'قيد المراجعة',
+      'confirmed': 'تم تأكيد الحجز',
+      'arrived': 'وصل المنتج إلى المحل',
+      'completed': 'اكتمل الحجز',
+      'cancelled': 'تم إلغاء الحجز',
+    };
+    return labels[value] ?? 'تحت التحديث';
+  }
+
+  Color statusColor(String value) {
+    if (value == 'completed') return const Color(0xFF4ADE80);
+    if (value == 'cancelled') return const Color(0xFFF87171);
+    if (value == 'confirmed' || value == 'arrived') return accent;
+    return const Color(0xFFFBBF24);
+  }
+
+  String dateText(dynamic value) {
+    final d = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (d == null) return '—';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return two(d.day) + '/' + two(d.month) + '/' + d.year.toString() +
+        '  ' + two(d.hour) + ':' + two(d.minute);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: bg,
+    appBar: AppBar(
+      title: const Text('حجوزاتي'),
+      backgroundColor: bg,
+      foregroundColor: Colors.white,
+      actions: [IconButton(onPressed: refreshRows, icon: const Icon(Icons.refresh_rounded))],
+    ),
+    body: FutureBuilder<List<Map<String, dynamic>>>(
+      future: future,
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: accent));
+        }
+        if (snap.hasError) {
+          return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('تعذر تحميل حجوزاتك', style: TextStyle(color: Colors.white)),
+            ElevatedButton(onPressed: refreshRows, child: const Text('إعادة المحاولة')),
+          ]));
+        }
+        final rows = snap.data ?? <Map<String, dynamic>>[];
+        if (rows.isEmpty) {
+          return RefreshIndicator(
+            onRefresh: refreshRows,
+            child: ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [
+              SizedBox(height: 190),
+              Icon(Icons.bookmark_border_rounded, color: accent, size: 70),
+              SizedBox(height: 18),
+              Center(child: Text('لا توجد حجوزات حتى الآن', style: TextStyle(color: Colors.white, fontSize: 18))),
+              SizedBox(height: 10),
+              Center(child: Text('ستظهر حجوزاتك هنا بعد إرسالها', style: TextStyle(color: Colors.white60))),
+            ]),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: refreshRows,
+          child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            itemCount: rows.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, i) {
+              final row = rows[i];
+              final state = (row['status'] ?? 'new').toString();
+              final color = statusColor(state);
+              final price = (row['unit_price'] as num?)?.toDouble() ?? 0;
+              return Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: color.withOpacity(.45)),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    const Icon(Icons.bookmark_added_outlined, color: accent),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text('حجز رقم ' + row['id'].toString(),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                    Text(statusText(state), style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text((row['product_name'] ?? 'منتج').toString(),
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  Text('الكمية: ' + (row['quantity'] ?? 1).toString(), style: const TextStyle(color: Colors.white70)),
+                  Text('السعر وقت الحجز: ' + price.toStringAsFixed(2) + ' د.ل',
+                    style: const TextStyle(color: Colors.white70)),
+                  if ((row['customer_note'] ?? '').toString().trim().isNotEmpty)
+                    Text('ملاحظتك: ' + row['customer_note'].toString(), style: const TextStyle(color: Colors.white70)),
+                  const SizedBox(height: 8),
+                  Text('تاريخ الحجز: ' + dateText(row['created_at']), style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                  Text('آخر تحديث: ' + dateText(row['updated_at']), style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                ]),
+              );
+            },
+          ),
+        );
+      },
+    ),
+  );
+}
+'''
+    h = h.rstrip() + "\n\n" + screen
+    home.write_text(h, encoding="utf-8")
+
+verify = home.read_text(encoding="utf-8")
+if "tooltip: 'حجوزاتي'" not in verify or "AstroCustomerReservationsScreen" not in verify:
+    raise SystemExit("Customer reservation tracker verification failed.")
+print("Customer reservation tracker and app-bar shortcut installed.")
