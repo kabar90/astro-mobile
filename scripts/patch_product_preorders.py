@@ -244,7 +244,7 @@ print("Preorder model, catalogue fields, reservation form, and customer UI patch
 
 
 # Customer reservation tracker: private to the authenticated account.
-    screen = r'''
+screen = r'''
 class AstroCustomerReservationsScreen extends StatefulWidget {
   const AstroCustomerReservationsScreen({super.key});
   @override
@@ -391,31 +391,31 @@ class _AstroCustomerReservationsScreenState extends State<AstroCustomerReservati
   );
 }
 '''
-    account = Path("astro_mobile/lib/screens/account_screen.dart")
-    a = account.read_text(encoding="utf-8")
-    action_anchor = """        const SizedBox(height: 16),
-        _buildRewardsSection(user),"""
-    action_replacement = """        const SizedBox(height: 12),
-        _quickAccountAction(
-          icon: Icons.bookmark_added_rounded,
-          title: 'حجوزاتي',
-          subtitle: 'تابع حالة حجوزات المنتجات',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AstroCustomerReservationsScreen()),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _buildRewardsSection(user),"""
-    if a.count(action_anchor) != 1:
-        raise SystemExit("Account profile insertion point mismatch.")
-    a = a.replace(action_anchor, action_replacement, 1)
-    a = a.rstrip() + "\n\n" + screen
-    account.write_text(a, encoding="utf-8")
+account = Path("astro_mobile/lib/screens/account_screen.dart")
+a = account.read_text(encoding="utf-8")
+action_anchor = """        const SizedBox(height: 16),
+    _buildRewardsSection(user),"""
+action_replacement = """        const SizedBox(height: 12),
+    _quickAccountAction(
+      icon: Icons.bookmark_added_rounded,
+      title: 'حجوزاتي',
+      subtitle: 'تابع حالة حجوزات المنتجات',
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const AstroCustomerReservationsScreen()),
+      ),
+    ),
+    const SizedBox(height: 16),
+    _buildRewardsSection(user),"""
+if a.count(action_anchor) != 1:
+    raise SystemExit("Account profile insertion point mismatch.")
+a = a.replace(action_anchor, action_replacement, 1)
+a = a.rstrip() + "\n\n" + screen
+account.write_text(a, encoding="utf-8")
 
 verify = account.read_text(encoding="utf-8")
 if "title: 'حجوزاتي'" not in verify or "class AstroCustomerReservationsScreen" not in verify:
-    raise SystemExit("Account reservation tracker verification failed.")
+raise SystemExit("Account reservation tracker verification failed.")
 if "tooltip: 'حجوزاتي'" in home.read_text(encoding="utf-8"):
-    raise SystemExit("Unexpected home toolbar reservation shortcut.")
+raise SystemExit("Unexpected home toolbar reservation shortcut.")
 print("Customer reservation tracker installed inside the Account page.")
