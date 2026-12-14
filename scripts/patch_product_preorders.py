@@ -184,4 +184,11 @@ if h.count(old) != 1:
 h = h.replace(old, """                              child: Icon(p.isPreorder ? Icons.bookmark_add_rounded : Icons.shopping_cart_outlined, color: Colors.white, size: 17),
 """, 1)
 
-print("Preorder model, catalogue fields, reservation form, and customer UI patched.")
+# Persist every modified Flutter source file. Without these writes the patch
+# only changed in-memory strings and the release workflow continued unchanged.
+model.write_text(m, encoding="utf-8")
+repository.write_text(r, encoding="utf-8")
+detail.write_text(d, encoding="utf-8")
+home.write_text(h, encoding="utf-8")
+
+print("Preorder model, catalogue fields, reservation form, and customer UI patched and saved.")
