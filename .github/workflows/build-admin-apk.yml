@@ -70,27 +70,29 @@ jobs:
           if not re.search(r"(?m)^\s*compileSdk\s*=\s*36\s*$", updated):
               raise SystemExit("compileSdk 36 was not applied")
           PY
-          # file_picker is a separate Android Gradle module. Setting only
-          # :app compileSdk leaves that plugin at API 34, which fails AAR
-          # metadata checks against flutter_plugin_android_lifecycle.
-          cat >> android/build.gradle.kts <<'GRADLE'
-
-          subprojects {
-              afterEvaluate {
-                  val androidExtension = extensions.findByName("android")
-                  if (androidExtension is com.android.build.gradle.BaseExtension) {
-                      androidExtension.compileSdkVersion(36)
-                  }
-              }
-          }
-          GRADLE
-          echo "Android compileSdk override applied to every subproject:"
-          tail -n 9 android/build.gradle.kts
-
       - name: Resolve dependencies and build
         working-directory: admin_app
         run: |
           flutter pub get
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+          candidates = sorted(cache.glob("file_picker-*/android/build.gradle"))
+          if not candidates:
+              raise SystemExit("Could not locate file_picker Android Gradle file in pub cache")
+          gradle = candidates[-1]
+          source = gradle.read_text(encoding="utf-8")
+          pattern = r"(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:flutter\\.compileSdkVersion|\\d+)(\\s*)$"
+          updated, count = re.subn(pattern, r"\\g<1>36\\g<2>", source)
+          if count != 1:
+              raise SystemExit(f"Expected one file_picker compileSdk setting in {gradle}, found {count}")
+          gradle.write_text(updated, encoding="utf-8")
+          print(f"Patched {gradle}")
+          print("\\n".join(line for line in updated.splitlines() if "compileSdk" in line))
+          if not re.search(r"(?m)^\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?36\\s*$", updated):
+              raise SystemExit("file_picker compileSdk 36 verification failed")
+          PY
           cd android
           ./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease --no-daemon
 
