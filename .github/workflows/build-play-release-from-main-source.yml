@@ -13,6 +13,7 @@ on:
       - "scripts/patch_home_bundle_original_prices.py"
       - "scripts/patch_product_preorders.py"
       - "scripts/patch_product_preorder_cart_guard.py"
+      - "scripts/patch_reservation_deposit_ui.py"
   workflow_dispatch:
 
 permissions:
@@ -284,6 +285,17 @@ jobs:
           print("Preorder model, catalogue, reservation form and badge verified.")
           PY
           echo "Preorder availability, lead time, priced reservation form, and catalogue badge verified."
+
+      - name: Add mandatory deposit transfer and receipt upload for reservations
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_reservation_deposit_ui.py
+          grep -q "ImagePicker().pickImage" astro_mobile/lib/screens/account_screen.dart
+          grep -q "reservation_deposits/" astro_mobile/lib/screens/account_screen.dart
+          grep -q "from('bank_transfer_accounts')" astro_mobile/lib/screens/account_screen.dart
+          grep -q "'deposit_status': 'submitted'" astro_mobile/lib/screens/account_screen.dart
+          grep -q "image_picker:" astro_mobile/pubspec.yaml
+          echo "Reservation bank transfer details, mandatory receipt upload, and customer review state verified."
 
       - name: Keep preorder products out of purchase cart
         run: |
