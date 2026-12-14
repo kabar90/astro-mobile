@@ -1,3 +1,4 @@
+# Rebuild trigger: ensure the latest preorder reservation UI is included in the customer APK.
 from pathlib import Path
 
 model = Path("astro_mobile/lib/models/product.dart")
