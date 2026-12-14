@@ -514,3 +514,5 @@ jobs:
           echo "Updated v1.0.0 app-release.apk in place; the existing download URL is preserved."
 
 # Facebook Gradle dependencies fallback fix
+
+# Validate corrected Facebook Gradle newline handling
