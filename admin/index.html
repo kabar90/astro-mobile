@@ -53,6 +53,7 @@
 
   <nav>
     <button data-view="products">المنتجات</button>
+    <button data-view="productReservations">حجوزات المنتجات</button>
     <button data-view="categories">إدارة الأقسام</button>
     <button data-view="categoryDisplaySettings">طريقة عرض الأقسام</button>
     <button data-view="storeContact">تواصل معنا</button>
@@ -98,6 +99,16 @@
       <label>الكمية
         <input id="stock" type="number" min="0"
           step="1" value="1" required>
+      </label>
+
+      <label>طريقة توفير المنتج
+        <select id="availabilityType">
+          <option value="in_stock">متوفر في المحل — شراء</option>
+          <option value="preorder">متوفر عند الطلب — حجز</option>
+        </select>
+      </label>
+      <label>مدة التوفير المتوقعة (اختياري)
+        <input id="preorderLeadTime" type="text" maxlength="100" placeholder="مثال: من 3 إلى 5 أيام">
       </label>
 
       <fieldset class="reward-settings">
@@ -182,6 +193,15 @@
     </div>
     <p id="productFilterMsg" role="status" class="muted"></p>
     <div id="productList">جارٍ تحميل المنتجات...</div>
+  </section>
+
+  <!-- حجوزات المنتجات -->
+  <section id="productReservations" class="card hide">
+    <h2>حجوزات المنتجات</h2>
+    <p>راجع الحجوزات وتابع حالة توفير المنتج. السعر المحفوظ هو سعر المنتج وقت الحجز.</p>
+    <button id="refreshProductReservations" type="button">تحديث الحجوزات</button>
+    <p id="productReservationsMsg" role="status"></p>
+    <div id="productReservationsList">جارٍ تحميل الحجوزات...</div>
   </section>
 
   <!-- إدارة الأقسام -->
@@ -608,7 +628,7 @@
 
 </main>
 
-<script type="module" src="app.js?v=order-alert-polling-20261129-1"></script>
+<script type="module" src="app.js?v=product-preorder-visibility-20261214-1"></script>
 <script type="module" src="bank-accounts.js?v=20261128-1"></script>
 <script type="module" src="home-sections.js?v=20261117-1"></script>
 <script type="module" src="offers.js?v=product-search-20261126-1"></script>
