@@ -83,14 +83,14 @@ jobs:
               raise SystemExit("Could not locate file_picker Android Gradle file in pub cache")
           gradle = candidates[-1]
           source = gradle.read_text(encoding="utf-8")
-          pattern = r"(?m)^(\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?)(?:flutter\\.compileSdkVersion|\\d+)(\\s*)$"
-          updated, count = re.subn(pattern, r"\\g<1>36\\g<2>", source)
+          pattern = r"(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|\d+)(\s*)$"
+          updated, count = re.subn(pattern, r"\g<1>36\g<2>", source)
           if count != 1:
               raise SystemExit(f"Expected one file_picker compileSdk setting in {gradle}, found {count}")
           gradle.write_text(updated, encoding="utf-8")
           print(f"Patched {gradle}")
-          print("\\n".join(line for line in updated.splitlines() if "compileSdk" in line))
-          if not re.search(r"(?m)^\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?36\\s*$", updated):
+          print("\n".join(line for line in updated.splitlines() if "compileSdk" in line))
+          if not re.search(r"(?m)^\s*compileSdk(?:Version)?\s*(?:=\s*)?36\s*$", updated):
               raise SystemExit("file_picker compileSdk 36 verification failed")
           PY
           cd android
