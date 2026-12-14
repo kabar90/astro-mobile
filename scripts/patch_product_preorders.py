@@ -244,33 +244,6 @@ print("Preorder model, catalogue fields, reservation form, and customer UI patch
 
 
 # Customer reservation tracker: private to the authenticated account.
-home = Path("astro_mobile/lib/screens/home_screen.dart")
-h = home.read_text(encoding="utf-8")
-if "AstroCustomerReservationsScreen" not in h:
-    imp = "import 'package:supabase_flutter/supabase_flutter.dart';"
-    if imp not in h:
-        pos = h.find("\n", h.find("import "))
-        if pos < 0: raise SystemExit("Home screen import section not found.")
-        h = h[:pos + 1] + imp + "\n" + h[pos + 1:]
-    anchor = """            actions: [
-              const SizedBox(width: 7),
-              AnimatedBuilder(
-                animation: CartService.instance,"""
-    replacement = """            actions: [
-              IconButton(
-                tooltip: 'حجوزاتي',
-                icon: const Icon(Icons.bookmark_outline_rounded),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AstroCustomerReservationsScreen()),
-                ),
-              ),
-              const SizedBox(width: 7),
-              AnimatedBuilder(
-                animation: CartService.instance,"""
-    if h.count(anchor) != 1:
-        raise SystemExit("Home AppBar anchor mismatch; refusing unsafe insertion.")
-    h = h.replace(anchor, replacement, 1)
     screen = r'''
 class AstroCustomerReservationsScreen extends StatefulWidget {
   const AstroCustomerReservationsScreen({super.key});
@@ -418,10 +391,31 @@ class _AstroCustomerReservationsScreenState extends State<AstroCustomerReservati
   );
 }
 '''
-    h = h.rstrip() + "\n\n" + screen
-    home.write_text(h, encoding="utf-8")
+    account = Path("astro_mobile/lib/screens/account_screen.dart")
+    a = account.read_text(encoding="utf-8")
+    action_anchor = """        const SizedBox(height: 16),
+        _buildRewardsSection(user),"""
+    action_replacement = """        const SizedBox(height: 12),
+        _quickAccountAction(
+          icon: Icons.bookmark_added_rounded,
+          title: 'حجوزاتي',
+          subtitle: 'تابع حالة حجوزات المنتجات',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AstroCustomerReservationsScreen()),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _buildRewardsSection(user),"""
+    if a.count(action_anchor) != 1:
+        raise SystemExit("Account profile insertion point mismatch.")
+    a = a.replace(action_anchor, action_replacement, 1)
+    a = a.rstrip() + "\n\n" + screen
+    account.write_text(a, encoding="utf-8")
 
-verify = home.read_text(encoding="utf-8")
-if "tooltip: 'حجوزاتي'" not in verify or "AstroCustomerReservationsScreen" not in verify:
-    raise SystemExit("Customer reservation tracker verification failed.")
-print("Customer reservation tracker and app-bar shortcut installed.")
+verify = account.read_text(encoding="utf-8")
+if "title: 'حجوزاتي'" not in verify or "class AstroCustomerReservationsScreen" not in verify:
+    raise SystemExit("Account reservation tracker verification failed.")
+if "tooltip: 'حجوزاتي'" in home.read_text(encoding="utf-8"):
+    raise SystemExit("Unexpected home toolbar reservation shortcut.")
+print("Customer reservation tracker installed inside the Account page.")
