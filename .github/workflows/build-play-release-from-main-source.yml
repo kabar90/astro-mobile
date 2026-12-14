@@ -360,6 +360,13 @@ jobs:
           PY
           grep -R -q '^package ly.astromobile.store$' astro_mobile/android/app/src/main
 
+      - name: Configure Meta Facebook App Events SDK
+        env:
+          FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 scripts/configure_facebook_sdk.py
+
       - name: Set Android launcher app name to Astro Mobile
         run: |
           set -euo pipefail
