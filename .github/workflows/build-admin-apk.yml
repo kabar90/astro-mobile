@@ -50,7 +50,26 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
           sed -i '/plugins {/a\    id("com.google.gms.google-services") version "4.4.2" apply false' android/settings.gradle.kts
           sed -i '/id("com.android.application")/a\    id("com.google.gms.google-services")' android/app/build.gradle.kts
-          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path("android/app/build.gradle.kts")
+          source = gradle.read_text(encoding="utf-8")
+          updated, count = re.subn(
+              r"(?m)^\\s*compileSdk\\s*=.*$",
+              "    compileSdk = 36",
+              source,
+          )
+          if count != 1:
+              raise SystemExit(f"Expected exactly one compileSdk assignment, found {count}")
+          gradle.write_text(updated, encoding="utf-8")
+          print("Verified Android compileSdk:")
+          for line in updated.splitlines():
+              if "compileSdk" in line:
+                  print(line)
+          if not re.search(r"(?m)^\\s*compileSdk\\s*=\\s*36\\s*$", updated):
+              raise SystemExit("compileSdk 36 was not applied")
+          PY
 
       - name: Resolve dependencies and build
         working-directory: admin_app
