@@ -56,7 +56,7 @@ method = r"""
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'المبلغ المطلوب: \${((reservation['deposit_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} د.ل',
+                  'المبلغ المطلوب: ${((reservation['deposit_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} د.ل',
                   style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF087EBD), fontSize: 16),
                 ),
                 const SizedBox(height: 10),
@@ -75,13 +75,13 @@ method = r"""
                       Text((account['bank_name'] ?? 'مصرف').toString(),
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                       if ((account['account_holder'] ?? '').toString().isNotEmpty)
-                        Text('صاحب الحساب: \${account['account_holder']}', style: const TextStyle(color: Colors.white70)),
+                        Text('صاحب الحساب: ${account['account_holder']}', style: const TextStyle(color: Colors.white70)),
                       if ((account['branch_name'] ?? '').toString().isNotEmpty)
-                        Text('الفرع: \${account['branch_name']}', style: const TextStyle(color: Colors.white70)),
+                        Text('الفرع: ${account['branch_name']}', style: const TextStyle(color: Colors.white70)),
                       if ((account['account_number'] ?? '').toString().isNotEmpty)
-                        SelectableText('رقم الحساب: \${account['account_number']}', style: const TextStyle(color: Colors.white)),
+                        SelectableText('رقم الحساب: ${account['account_number']}', style: const TextStyle(color: Colors.white)),
                       if ((account['iban'] ?? '').toString().isNotEmpty)
-                        SelectableText('IBAN: \${account['iban']}', style: const TextStyle(color: Colors.white)),
+                        SelectableText('IBAN: ${account['iban']}', style: const TextStyle(color: Colors.white)),
                       if ((account['account_details'] ?? '').toString().isNotEmpty)
                         Text(account['account_details'].toString(), style: const TextStyle(color: Colors.white70)),
                     ],
@@ -127,7 +127,7 @@ method = r"""
       }
 
       final reservationId = reservation['id'].toString();
-      final path = 'reservation_deposits/\${user.id}/$reservationId/\${DateTime.now().microsecondsSinceEpoch}.$extension';
+      final path = 'reservation_deposits/${user.id}/$reservationId/${DateTime.now().microsecondsSinceEpoch}.$extension';
       await client.storage.from('receipts').uploadBinary(
         path,
         bytes,
@@ -185,7 +185,7 @@ ui = r"""
                         style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold),
                       ),
                     if ((row['deposit_review_note'] ?? '').toString().trim().isNotEmpty)
-                      Text('ملاحظة مراجعة الإيصال: \${row['deposit_review_note']}',
+                      Text('ملاحظة مراجعة الإيصال: ${row['deposit_review_note']}',
                         style: const TextStyle(color: Color(0xFFFFD180))),
                   ],
 """
