@@ -1535,7 +1535,7 @@ $("category")?.addEventListener("change", () => {
 // تحميل المنتجات
 // ========================================
 
-async function loadProducts() {
+async function loadProductsInternal() {
   const container = $("productList");
 
   if (!container) return;
@@ -1722,6 +1722,39 @@ async function loadProducts() {
     container.append(item);
   });
 }
+
+
+/* حارس تحميل المنتجات:
+   يمنع بقاء التبويب على حالة التحميل إلى ما لا نهاية،
+   ويعرض الخطأ الفعلي داخل الصفحة ليسهل تشخيصه. */
+async function loadProducts() {
+  const container = $("productList");
+  if (!container) return;
+
+  container.textContent = "جارٍ تحميل المنتجات...";
+  const timeoutMs = 20000;
+  let timeoutId;
+
+  try {
+    await Promise.race([
+      loadProductsInternal(),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error("انتهت مهلة تحميل المنتجات بعد 20 ثانية. تحقق من اتصال قاعدة البيانات ثم اضغط تحديث.")),
+          timeoutMs
+        );
+      })
+    ]);
+  } catch (error) {
+    console.error("ASTRO loadProducts failed:", error);
+    container.textContent = `تعذر تحميل المنتجات: ${error?.message || String(error)}`;
+    const filterMessage = $("productFilterMsg");
+    if (filterMessage) filterMessage.textContent = "فشل تحميل قائمة المنتجات. راجع الرسالة أعلاه.";
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 
 // ========================================
 // الطلبات: قائمة مختصرة وصفحة مستقلة لتفاصيل كل طلب
