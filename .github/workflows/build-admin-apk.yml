@@ -49,8 +49,42 @@ jobs:
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
-          sed -i '/plugins {/a\    id("com.google.gms.google-services") version "4.4.2" apply false' android/settings.gradle.kts
-          sed -i '/id("com.android.application")/a\    id("com.google.gms.google-services")' android/app/build.gradle.kts
+          # Resolve Google Services from Google's Maven repository directly.
+          # Avoid the Gradle Plugin Portal path that returned HTTP 429 in CI.
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle.kts")
+          source = root.read_text(encoding="utf-8")
+          block = """buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath("com.google.gms:google-services:4.4.2")
+              }
+          }
+
+          """
+          if "com.google.gms:google-services:4.4.2" not in source:
+              root.write_text(block + source, encoding="utf-8")
+          settings = Path("android/settings.gradle.kts")
+          settings_text = settings.read_text(encoding="utf-8")
+          settings_text = settings_text.replace(
+              '    id("com.google.gms.google-services") version "4.4.2" apply false\\n', ""
+          )
+          settings.write_text(settings_text, encoding="utf-8")
+          app = Path("android/app/build.gradle.kts")
+          app_text = app.read_text(encoding="utf-8")
+          if 'id("com.google.gms.google-services")' not in app_text:
+              app_text = app_text.replace(
+                  '    id("com.android.application")',
+                  '    id("com.android.application")\\n    id("com.google.gms.google-services")',
+                  1,
+              )
+          app.write_text(app_text, encoding="utf-8")
+          print("Configured Google Services Gradle plugin via Google Maven + Maven Central.")
+          PY
           python3 - <<'PY'
           from pathlib import Path
           import re
