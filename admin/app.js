@@ -1,8 +1,24 @@
 
-import { supabase } from "./supabase-client.js";
-import { ADMIN_EMAIL } from "./supabase-config.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-// عميل Supabase واحد مشترك مع ملف تسجيل الدخول.
+import {
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  ADMIN_EMAIL
+} from "./supabase-config.js";
+
+
+// ========================================
+// الاتصال بقاعدة بيانات Supabase
+// ========================================
+
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+window.supabaseClient = supabase;
+window.sb = supabase;
 
 const $ = (id) => document.getElementById(id);
 
