@@ -2634,7 +2634,7 @@ async function loadProductReservations() {
     if (!data?.length) { container.textContent = "لا توجد حجوزات حتى الآن."; setMessage("productReservationsMsg", "عدد الحجوزات: 0"); return; }
     setMessage("productReservationsMsg", `عدد الحجوزات: ${data.length}`);
     const labels = {new:"جديد",confirmed:"تم التأكيد",arrived:"وصل المنتج",completed:"مكتمل",cancelled:"ملغي"};
-    data.forEach(row => {
+    for (const row of data) {
       const card = document.createElement("article"); card.className = "item";
       const info = document.createElement("div"); info.className = "info";
       const totalAmount = Number(row.unit_price || 0) * Number(row.quantity || 0);
@@ -2715,8 +2715,6 @@ async function loadProductReservations() {
         catch(e){alert(`تعذر تحديث الحجز: ${e.message||e}`);}
         finally{save.disabled=false;}
       });
-      card.append(info,note,status,adminNote,save); container.append(card);
-    });
-  } catch(error) { container.textContent=`تعذر تحميل الحجوزات: ${error.message||error}`; setMessage("productReservationsMsg","تعذر تحميل الحجوزات.",true); }
+      card.append(info,note,status,adminNote,save); container.append(card);  } catch(error) { container.textContent=`تعذر تحميل الحجوزات: ${error.message||error}`; setMessage("productReservationsMsg","تعذر تحميل الحجوزات.",true); }
 }
 $("refreshProductReservations")?.addEventListener("click", loadProductReservations);
