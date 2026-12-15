@@ -178,9 +178,14 @@ class _AdminHomeState extends State<AdminHome> {
           try {
             const sb = window.supabaseClient;
             if (!sb) return send({ok:false, reason:'SUPABASE_CLIENT_NOT_FOUND'});
-            const result = await sb.auth.getUser();
-            if (result.error) return send({ok:false, reason:'AUTH_ERROR', detail:result.error.message});
-            const user = result?.data?.user;
+            // لا تستدعِ getUser قبل وجود جلسة؛ فهذا يرجع Auth session missing
+            // ويحوّل حالة ما قبل تسجيل الدخول الطبيعية إلى خطأ ظاهر للمستخدم.
+            const sessionResult = await sb.auth.getSession();
+            if (sessionResult.error) {
+              return send({ok:false, reason:'AUTH_ERROR', detail:sessionResult.error.message});
+            }
+            const session = sessionResult?.data?.session;
+            const user = session?.user;
             if (!user) return send({ok:false, reason:'ADMIN_NOT_LOGGED_IN'});
             if ((user.email || '').toLowerCase() !== $emailJson)
               return send({ok:false, reason:'WRONG_ADMIN_ACCOUNT'});
