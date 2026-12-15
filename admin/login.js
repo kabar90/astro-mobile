@@ -1,4 +1,4 @@
-import { supabase as client } from "./supabase-client.js?v=webview-bridge-20261215-3";
+import { supabase as client } from "./supabase-client.js?v=admin-session-handoff-20261215-5";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 const button = document.getElementById("loginBtn");
@@ -37,10 +37,19 @@ if (button) {
       }
 
       // افتح لوحة الإدارة مباشرة بعد تأكيد نجاح المصادقة، دون انتظار حدث قد يتأخر.
-      const openDashboard = window.astroHandleAdminSession;
-      if (typeof openDashboard !== "function") {
-        throw new Error("تم قبول بيانات الدخول، لكن ملف لوحة الإدارة لم يكتمل تحميله. حدّث الصفحة وحاول مجدداً.");
-      }
+      // وحدات JavaScript المستقلة قد تنفذ بترتيب مختلف؛ انتظر جاهزية app.js
+      // بدلاً من افتراض أن دالة فتح اللوحة موجودة فور انتهاء طلب المصادقة.
+      const waitForDashboardHandler = async () => {
+        const deadline = Date.now() + 15000;
+        while (typeof window.astroHandleAdminSession !== "function" && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (typeof window.astroHandleAdminSession !== "function") {
+          throw new Error("تم قبول بيانات الدخول، لكن ملف لوحة الإدارة لم يجهز خلال 15 ثانية. أعد تحديث الصفحة.");
+        }
+        return window.astroHandleAdminSession;
+      };
+      const openDashboard = await waitForDashboardHandler();
       await openDashboard(result.data.session);
       show("تم تسجيل الدخول وفتح لوحة الإدارة بنجاح.");
       passwordInput.value = "";
