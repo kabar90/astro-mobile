@@ -1,5 +1,5 @@
 
-import { supabase } from "./supabase-client.js?v=admin-session-handoff-20261215-5";
+import { supabase } from "./supabase-client.js?v=admin-auth-init-fix-20261215-7";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 // عميل Supabase نفسه مستخدم أيضاً في login.js.
@@ -378,14 +378,9 @@ async function showSession(session) {
 }
 
 
-// استعادة الجلسة المحفوظة عند فتح الصفحة أو تحديثها.
-supabase.auth.getSession().then(({ data, error }) => {
-  if (error) throw error;
-  return showSession(data?.session || null);
-}).catch((error) => {
-  console.error("ASTRO initial session restore failed:", error);
-  setMessage("loginMsg", "تعذر استعادة جلسة المدير: " + (error?.message || String(error)), true);
-});
+// لا نستدعي getSession هنا بالتوازي مع تسجيل الدخول؛ عميل Supabase
+// يرسل حدث INITIAL_SESSION تلقائياً عبر onAuthStateChange عند جاهزيته.
+// هذا يمنع تنافس عمليتي استعادة الجلسة وتسجيل الدخول على قفل Auth.
 
 // ========================================
 // تسجيل الدخول
