@@ -36,8 +36,13 @@ if (button) {
         throw new Error("هذا الحساب غير مصرح له بإدارة المتجر.");
       }
 
-      // لا نعيد تحميل الصفحة؛ مستمع onAuthStateChange في app.js يفتح لوحة الإدارة مباشرة.
-      show("تم تسجيل الدخول بنجاح. جارٍ فتح لوحة الإدارة...");
+      // افتح لوحة الإدارة مباشرة بعد تأكيد نجاح المصادقة، دون انتظار حدث قد يتأخر.
+      const openDashboard = window.astroHandleAdminSession;
+      if (typeof openDashboard !== "function") {
+        throw new Error("تم قبول بيانات الدخول، لكن ملف لوحة الإدارة لم يكتمل تحميله. حدّث الصفحة وحاول مجدداً.");
+      }
+      await openDashboard(result.data.session);
+      show("تم تسجيل الدخول وفتح لوحة الإدارة بنجاح.");
       passwordInput.value = "";
     } catch (error) {
       show("تعذر تسجيل الدخول: " + (error?.message || String(error)), true);
