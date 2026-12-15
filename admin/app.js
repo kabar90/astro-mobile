@@ -370,11 +370,26 @@ async function showSession(session) {
   }
 }
 
+
+/* واجهة صريحة لفتح لوحة الإدارة بعد نجاح تسجيل الدخول.
+   لا نعتمد على توقيت وصول حدث onAuthStateChange وحده. */
+window.astroHandleAdminSession = (session) => showSession(session);
+
+// استعادة الجلسة المحفوظة عند فتح الصفحة أو تحديثها.
+supabase.auth.getSession().then(({ data, error }) => {
+  if (error) throw error;
+  return showSession(data?.session || null);
+}).catch((error) => {
+  console.error("ASTRO initial session restore failed:", error);
+  setMessage("loginMsg", "تعذر استعادة جلسة المدير: " + (error?.message || String(error)), true);
+});
+
 // ========================================
 // تسجيل الدخول
 // ========================================
 
 // تم نقل تسجيل الدخول إلى login.js مستقل حتى يعمل حتى عند تعطل تحميل بقية لوحة الإدارة.
+
 
 // ========================================
 // تسجيل الخروج
