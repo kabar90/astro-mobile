@@ -1,4 +1,4 @@
-import { supabase as client } from "./supabase-client.js";
+import { supabase as client } from "./supabase-client.js?v=webview-bridge-20261215-3";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 const button = document.getElementById("loginBtn");
