@@ -1,4 +1,4 @@
-import { supabase as client } from "./supabase-client.js?v=admin-session-handoff-20261215-5";
+import { supabase as client } from "./supabase-client.js?v=admin-auth-init-fix-20261215-7";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 const button = document.getElementById("loginBtn");
@@ -25,9 +25,10 @@ if (button) {
     button.disabled = true;
     show("جارٍ الاتصال بخدمة تسجيل الدخول...");
     try {
+      show("تم إرسال طلب الدخول إلى Supabase، في انتظار رد المصادقة...");
       const result = await Promise.race([
         client.auth.signInWithPassword({ email, password }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("انتهت مهلة الاتصال بخدمة Supabase. أعد المحاولة.")), 20000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error("لم ترد خدمة تسجيل الدخول خلال 20 ثانية. تحقق من الاتصال ثم أعد المحاولة.")), 20000))
       ]);
       if (result.error) throw result.error;
 
