@@ -1,5 +1,5 @@
 
-import { supabase } from "./supabase-client.js?v=webview-bridge-20261215-3";
+import { supabase } from "./supabase-client.js?v=admin-session-handoff-20261215-5";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 // عميل Supabase نفسه مستخدم أيضاً في login.js.
@@ -8,6 +8,10 @@ const $ = (id) => document.getElementById(id);
 
 let currentUser = null;
 let currentImageUrl = "";
+
+// نشر دالة فتح لوحة الإدارة فور بدء تنفيذ الوحدة؛ دالة showSession معرفة لاحقاً
+// كـ function declaration ولذلك تكون متاحة هنا بفضل hoisting.
+window.astroHandleAdminSession = (session) => showSession(session);
 
 // ========================================
 // الرسائل العامة
@@ -370,10 +374,6 @@ async function showSession(session) {
   }
 }
 
-
-/* واجهة صريحة لفتح لوحة الإدارة بعد نجاح تسجيل الدخول.
-   لا نعتمد على توقيت وصول حدث onAuthStateChange وحده. */
-window.astroHandleAdminSession = (session) => showSession(session);
 
 // استعادة الجلسة المحفوظة عند فتح الصفحة أو تحديثها.
 supabase.auth.getSession().then(({ data, error }) => {
