@@ -1,7 +1,10 @@
-import { supabase as client } from "./supabase-client.js";
-import { ADMIN_EMAIL } from "./supabase-config.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ADMIN_EMAIL } from "./supabase-config.js";
 
-// يستخدم تسجيل الدخول ولوحة الإدارة نسخة العميل نفسها لضمان وصول حدث الجلسة.
+// استخدم نفس عميل لوحة الإدارة إن كان قد تم تحميله، لتفادي إنشاء جلستين منفصلتين.
+const client = window.supabaseClient || createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
 
 const button = document.getElementById("loginBtn");
 const message = document.getElementById("loginMsg");
