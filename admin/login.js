@@ -1,7 +1,8 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ADMIN_EMAIL } from "./supabase-config.js";
 
-const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+// استخدم نفس عميل لوحة الإدارة إن كان قد تم تحميله، لتفادي إنشاء جلستين منفصلتين.
+const client = window.supabaseClient || createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
@@ -31,7 +32,7 @@ if (button) {
     try {
       const result = await Promise.race([
         client.auth.signInWithPassword({ email, password }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("انتهت مهلة الاتصال بخدمة Supabase. تحقق من الاتصال بالخدمة ثم أعد المحاولة.")), 20000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error("انتهت مهلة الاتصال بخدمة Supabase. أعد المحاولة.")), 20000))
       ]);
       if (result.error) throw result.error;
 
@@ -40,10 +41,12 @@ if (button) {
         throw new Error("هذا الحساب غير مصرح له بإدارة المتجر.");
       }
 
-      show("تم تسجيل الدخول. جارٍ فتح لوحة الإدارة...");
-      setTimeout(() => window.location.reload(), 700);
+      // لا نعيد تحميل الصفحة؛ مستمع onAuthStateChange في app.js يفتح لوحة الإدارة مباشرة.
+      show("تم تسجيل الدخول بنجاح. جارٍ فتح لوحة الإدارة...");
+      passwordInput.value = "";
     } catch (error) {
       show("تعذر تسجيل الدخول: " + (error?.message || String(error)), true);
+    } finally {
       button.disabled = false;
     }
   });
