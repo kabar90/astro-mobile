@@ -1,5 +1,5 @@
 
-import { supabase } from "./supabase-client.js";
+import { supabase } from "./supabase-client.js?v=webview-bridge-20261215-3";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 // عميل Supabase نفسه مستخدم أيضاً في login.js.
