@@ -2715,6 +2715,8 @@ async function loadProductReservations() {
         catch(e){alert(`تعذر تحديث الحجز: ${e.message||e}`);}
         finally{save.disabled=false;}
       });
-      card.append(info,note,status,adminNote,save); container.append(card);  } catch(error) { container.textContent=`تعذر تحميل الحجوزات: ${error.message||error}`; setMessage("productReservationsMsg","تعذر تحميل الحجوزات.",true); }
+      card.append(info,note,status,adminNote,save); container.append(card);
+    }
+  } catch(error) { container.textContent=`تعذر تحميل الحجوزات: ${error.message||error}`; setMessage("productReservationsMsg","تعذر تحميل الحجوزات.",true); }
 }
 $("refreshProductReservations")?.addEventListener("click", loadProductReservations);
