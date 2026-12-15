@@ -41,7 +41,6 @@ class AdminHome extends StatefulWidget {
 
 class _AdminHomeState extends State<AdminHome> {
   late final WebViewController controller;
-  Timer? syncTimer;
   String? fcmToken;
   String status = 'جارٍ تهيئة إشعارات Firebase...';
   bool pageReady = false;
@@ -61,10 +60,12 @@ class _AdminHomeState extends State<AdminHome> {
       ..addJavaScriptChannel('AdminBridge', onMessageReceived: (message) {
         _handleRegistrationResult(message.message);
       })
+      ..addJavaScriptChannel('AdminRequest', onMessageReceived: (_) {
+        _syncTokenToAdminSession();
+      })
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
           pageReady = true;
-          _syncTokenToAdminSession();
         },
       ));
 
@@ -122,7 +123,6 @@ class _AdminHomeState extends State<AdminHome> {
         fcmToken = token;
         _syncTokenToAdminSession();
       });
-      syncTimer = Timer.periodic(const Duration(seconds: 8), (_) => _syncTokenToAdminSession());
       FirebaseMessaging.onMessage.listen((message) {
         if (!mounted) return;
         final title = message.notification?.title ?? 'طلب جديد';
@@ -132,7 +132,7 @@ class _AdminHomeState extends State<AdminHome> {
       FirebaseMessaging.onMessageOpenedApp.listen((_) => controller.reload());
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) controller.reload();
-      _syncTokenToAdminSession();
+      // تسجيل الجهاز يبدأ من صفحة الويب بعد تحقق جلسة المدير فقط.
     } catch (e) {
       setStatus('فشل تهيئة Firebase: $e');
     }
@@ -212,7 +212,6 @@ class _AdminHomeState extends State<AdminHome> {
 
   @override
   void dispose() {
-    syncTimer?.cancel();
     super.dispose();
   }
 
