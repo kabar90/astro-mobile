@@ -1,5 +1,5 @@
 
-import { supabase } from "./supabase-client.js?v=admin-auth-init-fix-20261215-7";
+import { supabase } from "./supabase-client.js?v=admin-auth-ui-reveal-20261215-8";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 // عميل Supabase نفسه مستخدم أيضاً في login.js.
@@ -339,12 +339,25 @@ async function showSession(session) {
     $("logout")?.classList.remove("hide");
 
 
-    await Promise.all([
-      loadCategories(),
-      loadProducts(),
-      loadOrders(),
-      loadDeliveryCities()
-    ]);
+    // شغّل كل قسم بشكل مستقل؛ فشل أو تعليق قسم واحد لا يوقف بقية لوحة الإدارة.
+    const dashboardLoads = [
+      ["الأقسام", loadCategories],
+      ["المنتجات", loadProducts],
+      ["الطلبات", loadOrders],
+      ["مدن التوصيل", loadDeliveryCities]
+    ];
+    await Promise.allSettled(dashboardLoads.map(async ([name, loader]) => {
+      try {
+        await loader();
+      } catch (error) {
+        console.error(`ASTRO dashboard ${name} load error:`, error);
+        const targetId = name === "الأقسام" ? "categoryList"
+          : name === "المنتجات" ? "productList"
+          : name === "الطلبات" ? "orderList" : "deliveryCityList";
+        const target = $(targetId);
+        if (target) target.textContent = `تعذر تحميل ${name}: ${error?.message || error}`;
+      }
+    }));
     subscribeToNewOrders();
     subscribeToNewReservations();
 
