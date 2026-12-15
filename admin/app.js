@@ -331,6 +331,9 @@ async function showSession(session) {
   ) {
     currentUser = user;
 
+    // اطلب من تطبيق Android تسجيل رمز Firebase فقط بعد وجود جلسة مدير مؤكدة.
+    try { window.AdminRequest?.postMessage("REGISTER_ADMIN_DEVICE"); } catch (_) {}
+
     $("login")?.classList.add("hide");
     $("dash")?.classList.remove("hide");
     $("logout")?.classList.remove("hide");
