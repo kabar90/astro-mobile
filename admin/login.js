@@ -1,4 +1,4 @@
-import { supabase as client } from "./supabase-client.js?v=admin-auth-init-fix-20261215-7";
+import { supabase as client } from "./supabase-client.js?v=admin-auth-ui-reveal-20261215-8";
 import { ADMIN_EMAIL } from "./supabase-config.js";
 
 const button = document.getElementById("loginBtn");
@@ -37,21 +37,24 @@ if (button) {
         throw new Error("هذا الحساب غير مصرح له بإدارة المتجر.");
       }
 
-      // افتح لوحة الإدارة مباشرة بعد تأكيد نجاح المصادقة، دون انتظار حدث قد يتأخر.
-      // وحدات JavaScript المستقلة قد تنفذ بترتيب مختلف؛ انتظر جاهزية app.js
-      // بدلاً من افتراض أن دالة فتح اللوحة موجودة فور انتهاء طلب المصادقة.
-      const waitForDashboardHandler = async () => {
-        const deadline = Date.now() + 15000;
-        while (typeof window.astroHandleAdminSession !== "function" && Date.now() < deadline) {
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        if (typeof window.astroHandleAdminSession !== "function") {
-          throw new Error("تم قبول بيانات الدخول، لكن ملف لوحة الإدارة لم يجهز خلال 15 ثانية. أعد تحديث الصفحة.");
-        }
-        return window.astroHandleAdminSession;
-      };
-      const openDashboard = await waitForDashboardHandler();
-      await openDashboard(result.data.session);
+      // المصادقة نجحت؛ أظهر لوحة الإدارة فوراً حتى لا تبقى واجهة الدخول معلقة
+      // إذا تأخر حدث onAuthStateChange أو تهيئة وحدات لوحة التحكم.
+      show("تم قبول تسجيل الدخول. جارٍ فتح لوحة الإدارة...");
+      document.getElementById("login")?.classList.add("hide");
+      document.getElementById("dash")?.classList.remove("hide");
+      document.getElementById("logout")?.classList.remove("hide");
+
+      const deadline = Date.now() + 10000;
+      while (typeof window.astroHandleAdminSession !== "function" && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      if (typeof window.astroHandleAdminSession === "function") {
+        await window.astroHandleAdminSession(result.data.session);
+      } else {
+        // الواجهة أصبحت ظاهرة بالفعل؛ اترك رسالة واضحة بدلاً من إبقاء المستخدم عند الدخول.
+        show("تم تسجيل الدخول، لكن ملف إدارة البيانات لم يكتمل تحميله. حدّث الصفحة.", true);
+        return;
+      }
       show("تم تسجيل الدخول وفتح لوحة الإدارة بنجاح.");
       passwordInput.value = "";
     } catch (error) {
