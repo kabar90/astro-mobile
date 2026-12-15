@@ -1,6 +1,6 @@
 
 import { supabase } from "./supabase-client.js?v=admin-auth-ui-reveal-20261215-8";
-import { ADMIN_EMAIL } from "./supabase-config.js";
+import { ADMIN_EMAIL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-config.js";
 
 // عميل Supabase نفسه مستخدم أيضاً في login.js.
 
