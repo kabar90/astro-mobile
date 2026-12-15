@@ -390,54 +390,7 @@ async function showSession(session) {
 // تسجيل الدخول
 // ========================================
 
-$("loginBtn")?.addEventListener("click", async () => {
-  const email = $("email")?.value.trim();
-  const password = $("password")?.value;
-
-  if (!email || !password) {
-    return setMessage(
-      "loginMsg",
-      "أدخل البريد الإلكتروني وكلمة المرور.",
-      true
-    );
-  }
-
-  $("loginBtn").disabled = true;
-  setMessage("loginMsg", "جارٍ تسجيل الدخول...");
-
-  try {
-    const { data, error } =
-      await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-
-    if (error) throw error;
-
-    if (
-      (data.user?.email || "").toLowerCase() !==
-      ADMIN_EMAIL.toLowerCase()
-    ) {
-      await supabase.auth.signOut();
-
-      throw new Error(
-        "هذا الحساب غير مصرح له بإدارة المتجر."
-      );
-    }
-
-    setMessage("loginMsg", "تم تسجيل الدخول بنجاح.");
-    // onAuthStateChange يتولى تحديث واجهة لوحة التحكم بعد نجاح الدخول
-
-  } catch (error) {
-    setMessage(
-      "loginMsg",
-      error.message || "تعذر تسجيل الدخول.",
-      true
-    );
-  } finally {
-    $("loginBtn").disabled = false;
-  }
-});
+// تم نقل تسجيل الدخول إلى login.js مستقل حتى يعمل حتى عند تعطل تحميل بقية لوحة الإدارة.
 
 // ========================================
 // تسجيل الخروج
