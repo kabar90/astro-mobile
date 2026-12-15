@@ -49,13 +49,21 @@ jobs:
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
-          # Resolve Google Services from Google's Maven repository directly.
-          # Avoid the Gradle Plugin Portal path that returned HTTP 429 in CI.
+          # Configure Google Services through the Google Maven repository.
           python3 - <<'PY'
           from pathlib import Path
+          settings = Path("android/settings.gradle.kts")
+          settings_text = settings.read_text(encoding="utf-8")
+          settings_text = settings_text.replace(
+              '    id("com.google.gms.google-services") version "4.4.2" apply false',
+              ""
+          )
+          settings.write_text(settings_text, encoding="utf-8")
+
           root = Path("android/build.gradle.kts")
-          source = root.read_text(encoding="utf-8")
-          block = """buildscript {
+          root_text = root.read_text(encoding="utf-8")
+          if "com.google.gms:google-services:4.4.2" not in root_text:
+              root_text = """buildscript {
               repositories {
                   google()
                   mavenCentral()
@@ -65,25 +73,18 @@ jobs:
               }
           }
 
-          """
-          if "com.google.gms:google-services:4.4.2" not in source:
-              root.write_text(block + source, encoding="utf-8")
-          settings = Path("android/settings.gradle.kts")
-          settings_text = settings.read_text(encoding="utf-8")
-          settings_text = settings_text.replace(
-              '    id("com.google.gms.google-services") version "4.4.2" apply false\\n', ""
-          )
-          settings.write_text(settings_text, encoding="utf-8")
+          """ + root_text
+          root.write_text(root_text, encoding="utf-8")
+
           app = Path("android/app/build.gradle.kts")
           app_text = app.read_text(encoding="utf-8")
-          if 'id("com.google.gms.google-services")' not in app_text:
-              app_text = app_text.replace(
-                  '    id("com.android.application")',
-                  '    id("com.android.application")\\n    id("com.google.gms.google-services")',
-                  1,
-              )
+          # Remove any malformed plugin line left by earlier workflow attempts.
+          app_text = app_text.replace('\\n    id("com.google.gms.google-services")', "")
+          app_text = app_text.replace('    id("com.google.gms.google-services")\\n', "")
+          if 'apply(plugin = "com.google.gms.google-services")' not in app_text:
+              app_text += '\napply(plugin = "com.google.gms.google-services")\n'
           app.write_text(app_text, encoding="utf-8")
-          print("Configured Google Services Gradle plugin via Google Maven + Maven Central.")
+          print("Google Services plugin configured via buildscript classpath and apply(plugin).")
           PY
           python3 - <<'PY'
           from pathlib import Path
