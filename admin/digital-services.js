@@ -1,6 +1,6 @@
 (() => {
 const $=id=>document.getElementById(id), email='ahmedkabar.ak@gmail.com';
-let groups=[],services=[],packages=[],orders=[],activeOrder=null,editGroup=null,editService=null,editPackage=null;
+let groups=[],services=[],packages=[],orders=[],activeOrder=null,editGroup=null,editService=null,editPackage=null,digitalOrdersChannel=null,digitalOrderIds=new Set();
 const sb=()=>window.sb||window.supabaseClient;
 const say=(s,bad=false)=>{const n=$('dsMsg');if(n){n.textContent=s;n.style.color=bad?'#b42318':'#087eBD';}};
 const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
@@ -19,7 +19,26 @@ function init(){
  dash.append(v);b.onclick=()=>{dash.querySelectorAll(':scope > .card').forEach(x=>x.classList.add('hide'));v.classList.remove('hide');nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');load();};
  $('dsReload').onclick=load;$('dsServices').onclick=renderServices;$('dsPackages').onclick=renderPackages;$('dsOrders').onclick=renderOrders;
 }
-async function load(){say('جارٍ التحميل...');try{await admin();const r=await Promise.all([sb().from('digital_service_groups').select('*').order('sort_order'),sb().from('digital_services').select('*').order('sort_order'),sb().from('digital_service_packages').select('*').order('sort_order'),sb().from('digital_service_orders').select('*').order('created_at',{ascending:false}).limit(250)]);for(const x of r)if(x.error)throw x.error;groups=r[0].data||[];services=r[1].data||[];packages=r[2].data||[];orders=r[3].data||[];say('تم تحميل البيانات.');renderOrders();}catch(e){say('تعذر التحميل: '+e.message,true);}}
+function subscribeDigitalServiceOrders(){
+ if(digitalOrdersChannel)return;
+ digitalOrdersChannel=sb().channel('astro-admin-digital-service-orders')
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'digital_service_orders'},payload=>{
+   const o=payload.new||{};if(!o.id||digitalOrderIds.has(String(o.id)))return;
+   digitalOrderIds.add(String(o.id));
+   const title='طلب خدمة رقمية جديد';
+   const body='طلب '+(o.service_name_snapshot||'خدمة')+' رقم #'+o.id;
+   say(body);
+   if('Notification' in window && Notification.permission==='granted'){
+    try{new Notification(title,{body,tag:'astro-digital-order-'+o.id,dir:'rtl',lang:'ar'});}catch(e){console.warn('Digital order browser notification failed',e);}
+   }
+   if(!$('digitalServicesView')?.classList.contains('hide'))load();
+  })
+  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'digital_service_orders'},payload=>{
+   if(!$('digitalServicesView')?.classList.contains('hide'))load();
+  })
+  .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')say('تنبيه: الاتصال الفوري بطلبات الخدمات الرقمية غير مستقر.',true);});
+}
+async function load(){say('جارٍ التحميل...');try{await admin();const r=await Promise.all([sb().from('digital_service_groups').select('*').order('sort_order'),sb().from('digital_services').select('*').order('sort_order'),sb().from('digital_service_packages').select('*').order('sort_order'),sb().from('digital_service_orders').select('*').order('created_at',{ascending:false}).limit(250)]);for(const x of r)if(x.error)throw x.error;groups=r[0].data||[];services=r[1].data||[];packages=r[2].data||[];orders=r[3].data||[];subscribeDigitalServiceOrders();say('تم تحميل البيانات.');renderOrders();}catch(e){say('تعذر التحميل: '+e.message,true);}}
 function renderGroups(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editGroup?'تعديل مجموعة':'إضافة مجموعة');
  f.append(input('اسم المجموعة','gName',editGroup?.name),input('المعرّف slug','gSlug',editGroup?.slug),input('الوصف','gDesc',editGroup?.description),input('الأيقونة','gIcon',editGroup?.icon||'apps'),input('ترتيب العرض','gSort',editGroup?.sort_order??0,'number'));
@@ -121,9 +140,17 @@ async function saveOrder(){
  const patch={status,payment_status:payment,admin_note:$('oNote').value.trim()||null,fulfillment_reference:$('oRef').value.trim()||null,updated_at:new Date().toISOString()};
  if(payment==='confirmed')patch.payment_confirmed_at=new Date().toISOString();
  if(status==='completed')patch.fulfilled_at=new Date().toISOString();
- const {error}=await sb().from('digital_service_orders').update(patch).eq('id',activeOrder.id);
+ const orderId=activeOrder.id;
+ const {error}=await sb().from('digital_service_orders').update(patch).eq('id',orderId);
  if(error)return say('تعذر حفظ الطلب: '+error.message,true);
- activeOrder=null;await load();renderOrders();
+ let notificationMessage='تم حفظ تحديث الطلب.';
+ try{
+  const push=await sb().functions.invoke('astro-fcm-send',{body:{action:'send_digital_service_status',order_id:orderId}});
+  if(push.error)throw push.error;
+  if(push.data?.inbox_saved) notificationMessage += push.data.push_sent>0?' وتم إرسال إشعار للعميل.':' وتم حفظ تنبيه داخل التطبيق (لا يوجد جهاز مسجل للإشعارات).';
+  else notificationMessage += ' لكن لم يؤكد نظام الإشعارات الحفظ.';
+ }catch(e){notificationMessage += ' تعذر إرسال الإشعار: '+(e.message||e);}
+ activeOrder=null;await load();renderOrders();say(notificationMessage,notificationMessage.includes('تعذر إرسال'));
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
