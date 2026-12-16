@@ -34,6 +34,8 @@ let ordersPollingTimer = null;
 let lastNotifiedOrderId = 0;
 let orderNotificationIds = new Set();
 let reservationsRealtimeChannel = null;
+let digitalServiceOrdersRealtimeChannel = null;
+let digitalServiceOrderNotificationIds = new Set();
 let reservationsPollingTimer = null;
 let lastNotifiedReservationId = 0;
 let reservationNotificationIds = new Set();
@@ -208,6 +210,56 @@ async function subscribeToNewOrders() {
   }, 12000);
 }
 
+async function subscribeToDigitalServiceOrders() {
+  if (digitalServiceOrdersRealtimeChannel) {
+    await supabase.removeChannel(digitalServiceOrdersRealtimeChannel);
+    digitalServiceOrdersRealtimeChannel = null;
+  }
+  digitalServiceOrdersRealtimeChannel = supabase.channel("astro-admin-digital-service-orders-live")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "digital_service_orders" }, async (payload) => {
+      const order = payload?.new;
+      const id = Number(order?.id);
+      if (!Number.isSafeInteger(id) || id <= 0 || digitalServiceOrderNotificationIds.has(id)) return;
+      digitalServiceOrderNotificationIds.add(id);
+      const serviceName = order.service_name_snapshot || "خدمة رقمية";
+      let toast = document.getElementById("astroNewDigitalServiceOrderToast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "astroNewDigitalServiceOrderToast";
+        toast.setAttribute("role", "alert");
+        toast.style.cssText = "position:fixed;z-index:100001;top:136px;left:18px;right:18px;max-width:460px;margin:auto;background:#075985;color:#fff;padding:15px 18px;border-radius:12px;box-shadow:0 8px 28px #0004;font-weight:700;direction:rtl;cursor:pointer";
+        toast.addEventListener("click", () => {
+          document.querySelector('[data-view="digitalServicesView"]')?.click();
+          toast.style.display = "none";
+        });
+        document.body.appendChild(toast);
+      }
+      toast.textContent = "طلب خدمة رقمية جديد: " + serviceName + " — رقم الطلب #" + id + " (اضغط لعرض الطلب)";
+      toast.style.display = "block";
+      clearTimeout(window.astroNewDigitalServiceOrderToastTimer);
+      window.astroNewDigitalServiceOrderToastTimer = setTimeout(() => { toast.style.display = "none"; }, 12000);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          const registration = astroAdminServiceWorker || await prepareAdminNotificationWorker();
+          await registration.showNotification("طلب خدمة رقمية جديد في ASTRO MOBILE", {
+            body: serviceName + " — رقم الطلب #" + id,
+            tag: "astro-digital-service-order-" + id,
+            renotify: true, icon: "./astro-logo.jpg", dir: "rtl", lang: "ar"
+          });
+        } catch (error) {
+          console.warn("ASTRO digital service order browser notification failed:", error);
+        }
+      }
+    })
+    .subscribe((status) => {
+      console.log("ASTRO digital service orders realtime:", status);
+      const statusEl = $("browserNotificationStatus");
+      if (statusEl && currentUser && (status === "CHANNEL_ERROR" || status === "TIMED_OUT")) {
+        statusEl.textContent = "تنبيه: اتصال الخدمات الرقمية غير مستقر؛ إشعارات الهاتف تعمل عبر Firebase.";
+      }
+    });
+}
+
 function showNewReservationAlert(reservation) {
   let toast = document.getElementById("astroNewReservationToast");
   if (!toast) {
@@ -360,6 +412,7 @@ async function showSession(session) {
     }));
     subscribeToNewOrders();
     subscribeToNewReservations();
+    subscribeToDigitalServiceOrders();
 
   } else {
     currentUser = null;
