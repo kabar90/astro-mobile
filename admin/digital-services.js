@@ -145,8 +145,11 @@ async function saveOrder(){
    status,payment_status:payment,admin_note:patch.admin_note
   }});
   if(push.error)throw push.error;
-  if(push.data?.inbox_saved) notificationMessage += push.data.push_sent>0?' وتم إرسال إشعار للعميل.':' وتم حفظ تنبيه داخل التطبيق (لا يوجد جهاز مسجل للإشعارات).';
-  else notificationMessage += ' لكن لم يؤكد نظام الإشعارات الحفظ.';
+  if(push.data?.inbox_saved) {
+   if(Number(push.data.push_sent)>0) notificationMessage += ' وتم إرسال إشعار إلى '+push.data.push_sent+' جهاز.';
+   else if(Number(push.data.push_failed)>0) notificationMessage += ' وتم حفظ التنبيه داخل التطبيق، لكن رفض Firebase إرسال الإشعار إلى '+push.data.push_failed+' جهاز.';
+   else notificationMessage += ' وتم حفظ التنبيه داخل التطبيق؛ لا يوجد جهاز مسجل حالياً.';
+  } else notificationMessage += ' لكن لم يؤكد نظام الإشعارات الحفظ.';
  }catch(e){notificationMessage += ' تعذر إرسال الإشعار: '+(e.message||e);}
  activeOrder=null;await load();renderOrders();say(notificationMessage,notificationMessage.includes('تعذر إرسال'));
 }
