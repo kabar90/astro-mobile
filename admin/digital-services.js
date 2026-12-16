@@ -46,11 +46,7 @@ function renderServices(){
  if(editService!==null){
   const s=typeof editService==='object'?editService:null;
   const f=wrap(s?'تعديل الخدمة':'إضافة خدمة جديدة');
-  const defaultGameFields=[
-   {key:'player_id',label:'معرّف اللعبة (Player ID)',type:'text',required:true},
-   {key:'player_name',label:'الاسم داخل اللعبة (In-Game Name)',type:'text',required:true}
-  ];
-  const defaultFields=s?.customer_fields||defaultGameFields;
+  const defaultFields=s?.customer_fields||[];
   f.append(input('اسم الخدمة','sName',s?.name),input('المعرّف slug','sSlug',s?.slug),textarea('الوصف','sDesc',s?.description),
    select('مجموعة الخدمة','sGroup',groups.map(g=>({value:g.id,label:g.name})),s?.group_id??groups.find(g=>g.slug==='game-topups')?.id??groups[0]?.id));
   const fieldsBox=wrap('حقول بيانات العميل التي ستظهر عند الطلب');
@@ -147,7 +143,7 @@ function readCustomerFields(){
  if(new Set(fields.map(x=>x.key)).size!==fields.length)throw Error('لا يمكن تكرار اسم الحقل الداخلي.');
  return fields;
 }
-async function saveService(){let fields;try{fields=readCustomerFields();}catch(e){return say(e.message,true);}const groupId=Number($('sGroup').value);const selectedGroup=groups.find(g=>Number(g.id)===groupId);if(selectedGroup?.slug==='game-topups'){const requiredGameFields=[{key:'player_id',label:'معرّف اللعبة (Player ID)',type:'text',required:true},{key:'player_name',label:'الاسم داخل اللعبة (In-Game Name)',type:'text',required:true}];for(const requiredField of requiredGameFields){const existing=fields.find(x=>x?.key===requiredField.key);if(existing){existing.label=requiredField.label;existing.required=true;}else fields.push(requiredField);}}const p={group_id:groupId,name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
+async function saveService(){let fields;try{fields=readCustomerFields();}catch(e){return say(e.message,true);}const groupId=Number($('sGroup').value);const p={group_id:groupId,name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
 function renderPackages(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editPackage?'تعديل باقة':'إضافة باقة');
  f.append(select('الخدمة','pService',services.map(s=>({value:s.id,label:s.name})),editPackage?.service_id??services[0]?.id),
