@@ -10,7 +10,13 @@ if not home.is_file() or not pubspec.is_file() or not source.is_file():
     raise SystemExit("Flutter home screen, pubspec, or digital services source is missing.")
 
 target.parent.mkdir(parents=True, exist_ok=True)
-target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+screen_text = source.read_text(encoding="utf-8")
+# The generated screen owns its own palette; normalize any stale app-theme aliases
+# that are not defined in this standalone State class.
+screen_text = screen_text.replace("astroSurfaceAccent", "blue")
+target.write_text(screen_text, encoding="utf-8")
+if "astroSurfaceAccent" in target.read_text(encoding="utf-8"):
+    raise SystemExit("Undefined digital-services theme alias remains.")
 text = home.read_text(encoding="utf-8")
 
 anchor_import = "import 'service_inquiries_screen.dart';"
