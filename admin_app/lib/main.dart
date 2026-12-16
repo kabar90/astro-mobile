@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-const adminUrl = 'https://kabar90.github.io/astro-mobile/?admin_apk_build=303';
+const adminUrl = 'https://kabar90.github.io/astro-mobile/?admin_apk_build=317';
 const adminEmail = 'ahmedkabar.ak@gmail.com';
 
 @pragma('vm:entry-point')
@@ -251,4 +251,4 @@ class _AdminHomeState extends State<AdminHome> {
   );
 }
 
-// Admin APK rebuild marker: keep the native dashboard container aligned with the latest web dashboard.
+// Admin APK rebuild marker 317: includes the latest flat digital-services manager and native icon upload picker.
