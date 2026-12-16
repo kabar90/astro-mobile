@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-const adminUrl = 'https://kabar90.github.io/astro-mobile/?admin_apk_build=302';
+const adminUrl = 'https://kabar90.github.io/astro-mobile/?admin_apk_build=303';
 const adminEmail = 'ahmedkabar.ak@gmail.com';
 
 @pragma('vm:entry-point')
