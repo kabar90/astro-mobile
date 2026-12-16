@@ -94,6 +94,7 @@ jobs:
           python3 scripts/patch_digital_services.py
           grep -q "class DigitalServicesScreen" astro_mobile/lib/screens/digital_services_screen.dart
           grep -q "astro_submit_digital_service_receipt" astro_mobile/lib/screens/digital_services_screen.dart
+          ! grep -q "astroSurface" astro_mobile/lib/screens/digital_services_screen.dart
           grep -q "DigitalServicesScreen()" astro_mobile/lib/screens/home_screen.dart
           echo "Digital services customer flow installed."
 
