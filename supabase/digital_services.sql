@@ -166,11 +166,11 @@ select id,'شاهد VIP','shahid-vip','اشتراك شاهد نت؛ اختر ا�
 from public.digital_service_groups where slug='digital-subscriptions' on conflict(slug) do nothing;
 insert into public.digital_services(group_id,name,slug,description,customer_fields,sort_order,is_active)
 select id,'PUBG Mobile','pubg-mobile','شحن شدات PUBG Mobile يدوياً بعد تأكيد الدفع.',
-'[{"key":"player_id","label":"معرّف اللاعب Player ID","type":"text","required":true}]'::jsonb,1,true
+'[{"key":"player_id","label":"معرّف اللعبة (Player ID)","type":"text","required":true},{"key":"player_name","label":"الاسم داخل اللعبة (In-Game Name)","type":"text","required":true}]'::jsonb,1,true
 from public.digital_service_groups where slug='game-topups' on conflict(slug) do nothing;
 insert into public.digital_services(group_id,name,slug,description,customer_fields,sort_order,is_active)
 select id,'Yalla Ludo','yalla-ludo','شحن عملات Yalla Ludo يدوياً بعد تأكيد الدفع.',
-'[{"key":"player_id","label":"معرّف اللاعب أو الحساب","type":"text","required":true}]'::jsonb,2,true
+'[{"key":"player_id","label":"معرّف اللعبة (Player ID)","type":"text","required":true},{"key":"player_name","label":"الاسم داخل اللعبة (In-Game Name)","type":"text","required":true}]'::jsonb,2,true
 from public.digital_service_groups where slug='game-topups' on conflict(slug) do nothing;
 
 -- Add the customer-facing category used by the Flutter home screen.
