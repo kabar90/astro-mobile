@@ -46,8 +46,14 @@ function renderServices(){
  if(editService!==null){
   const s=typeof editService==='object'?editService:null;
   const f=wrap(s?'تعديل الخدمة':'إضافة خدمة جديدة');
+  const defaultGameFields=[
+   {key:'player_id',label:'معرّف اللعبة (Player ID)',type:'text',required:true},
+   {key:'player_name',label:'الاسم داخل اللعبة (In-Game Name)',type:'text',required:true}
+  ];
+  const defaultFields=s?.customer_fields||defaultGameFields;
   f.append(input('اسم الخدمة','sName',s?.name),input('المعرّف slug','sSlug',s?.slug),textarea('الوصف','sDesc',s?.description),
-   textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(s?.customer_fields||[{key:'player_id',label:'معرّف اللاعب',type:'text',required:true}],null,2)),
+   select('مجموعة الخدمة','sGroup',groups.map(g=>({value:g.id,label:g.name})),s?.group_id??groups.find(g=>g.slug==='game-topups')?.id??groups[0]?.id),
+   textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(defaultFields,null,2)),
    input('رابط صورة الأيقونة','sImage',s?.image_url));
   const pickerLabel=node('label','اختر صورة الأيقونة من الاستوديو');
   pickerLabel.style.cssText='display:block;margin:10px 0;padding:10px;border:1px dashed #087ebd;border-radius:10px;background:#f3f8ff';
@@ -120,7 +126,7 @@ async function uploadServiceIcon(){
   say('تم رفع الأيقونة. اضغط حفظ الخدمة لاعتمادها.');
  }catch(e){say('تعذر رفع الأيقونة: '+e.message,true);}
 }
-async function saveService(){let fields;try{fields=JSON.parse($('sFields').value||'[]');if(!Array.isArray(fields))throw Error('يجب أن تكون قائمة');}catch(e){return say('حقول JSON غير صحيحة: '+e.message,true);}const p={group_id:Number(editService?.group_id||groups[0]?.id),name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
+async function saveService(){let fields;try{fields=JSON.parse($('sFields').value||'[]');if(!Array.isArray(fields))throw Error('يجب أن تكون قائمة');}catch(e){return say('حقول JSON غير صحيحة: '+e.message,true);}const groupId=Number($('sGroup').value);const selectedGroup=groups.find(g=>Number(g.id)===groupId);if(selectedGroup?.slug==='game-topups'){const requiredGameFields=[{key:'player_id',label:'معرّف اللعبة (Player ID)',type:'text',required:true},{key:'player_name',label:'الاسم داخل اللعبة (In-Game Name)',type:'text',required:true}];for(const requiredField of requiredGameFields){const existing=fields.find(x=>x?.key===requiredField.key);if(existing){existing.label=requiredField.label;existing.required=true;}else fields.push(requiredField);}}const p={group_id:groupId,name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
 function renderPackages(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editPackage?'تعديل باقة':'إضافة باقة');
  f.append(select('الخدمة','pService',services.map(s=>({value:s.id,label:s.name})),editPackage?.service_id??services[0]?.id),
