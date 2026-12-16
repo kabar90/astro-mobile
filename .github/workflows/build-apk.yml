@@ -597,9 +597,9 @@ jobs:
           if not p.is_file():
               raise SystemExit("Digital services screen was not generated.")
           text = p.read_text(encoding="utf-8")
-          text, count = re.subn(r"\\bastroSurface[A-Za-z0-9_]*\\b", "blue", text)
+          text, count = re.subn(r"\bastroSurface[A-Za-z0-9_]*\b", "blue", text)
           p.write_text(text, encoding="utf-8")
-          leftovers = re.findall(r"\\bastroSurface[A-Za-z0-9_]*\\b", text)
+          leftovers = re.findall(r"\bastroSurface[A-Za-z0-9_]*\b", text)
           if leftovers:
               raise SystemExit("Unresolved digital services theme names: " + ", ".join(sorted(set(leftovers))))
           print(f"Digital services theme normalized ({count} replacements); no stale aliases remain.")
