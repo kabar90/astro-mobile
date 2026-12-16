@@ -275,3 +275,10 @@ begin
  return new;
 end; $$;
 revoke all on function public.validate_digital_service_order() from public,anon,authenticated;
+
+
+-- Required SQL privileges for the admin dashboard CRUD operations.
+-- RLS policies above remain the authorization boundary for every row.
+grant select, insert, update, delete on table public.digital_service_groups to authenticated;
+grant select, insert, update, delete on table public.digital_services to authenticated;
+grant select, insert, update, delete on table public.digital_service_packages to authenticated;
