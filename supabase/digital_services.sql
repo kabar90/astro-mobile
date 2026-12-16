@@ -228,3 +228,50 @@ drop trigger if exists trg_guard_digital_service_order_update on public.digital_
 create trigger trg_guard_digital_service_order_update before update on public.digital_service_orders
 for each row execute function public.guard_digital_service_order_update();
 revoke all on function public.guard_digital_service_order_update() from public,anon,authenticated;
+
+
+-- Shahid subscription types: each option has independent package prices.
+alter table public.digital_service_packages
+ add column if not exists option_key text not null default 'standard';
+alter table public.digital_service_packages
+ drop constraint if exists digital_service_packages_option_key_check;
+alter table public.digital_service_packages
+ add constraint digital_service_packages_option_key_check
+ check(option_key in ('standard','shahid_renewal','shahid_new'));
+
+update public.digital_services
+set customer_fields='[
+ {"key":"account_email","label":"البريد الإلكتروني لحساب شاهد","type":"email","required":true,"visible_when":"shahid_renewal"},
+ {"key":"account_password","label":"كلمة مرور حساب شاهد","type":"password","required":true,"visible_when":"shahid_renewal"}
+]'::jsonb,
+description='اختر تجديد حساب حالي أو اشتراك حساب جديد، ثم اختر مدة الاشتراك.'
+where slug='shahid-vip';
+
+create or replace function public.validate_digital_service_order()
+returns trigger language plpgsql set search_path=public,auth as $$
+declare s public.digital_services%rowtype; g public.digital_service_groups%rowtype; p public.digital_service_packages%rowtype;
+begin
+ if auth.uid() is null or new.user_id is distinct from auth.uid() then raise exception 'يجب تسجيل الدخول لإتمام طلب الخدمة الرقمية.'; end if;
+ select * into s from public.digital_services where id=new.service_id and is_active;
+ if not found then raise exception 'الخدمة الرقمية غير متاحة حالياً.'; end if;
+ select * into g from public.digital_service_groups where id=s.group_id and is_active;
+ if not found then raise exception 'مجموعة الخدمة غير متاحة حالياً.'; end if;
+ select * into p from public.digital_service_packages where id=new.package_id and service_id=new.service_id and is_active;
+ if not found then raise exception 'الباقة المختارة غير متاحة حالياً.'; end if;
+ if s.slug='shahid-vip' then
+   if coalesce(new.customer_data->>'account_type','') not in ('shahid_renewal','shahid_new')
+      or p.option_key is distinct from new.customer_data->>'account_type' then
+     raise exception 'اختر نوع اشتراك شاهد والباقة المطابقة له.';
+   end if;
+   if new.customer_data->>'account_type'='shahid_renewal'
+      and (coalesce(trim(new.customer_data->>'account_email'),'')='' or coalesce(trim(new.customer_data->>'account_password'),'')='') then
+     raise exception 'أدخل البريد الإلكتروني وكلمة مرور الحساب لتجديد شاهد.';
+   end if;
+ end if;
+ new.service_name_snapshot:=s.name; new.package_name_snapshot:=p.name; new.total_price:=p.price;
+ new.status:='awaiting_payment';new.payment_status:='unpaid';new.receipt_path:=null;
+ new.admin_note:=null;new.fulfillment_reference:=null;new.payment_submitted_at:=null;
+ new.payment_confirmed_at:=null;new.fulfilled_at:=null;new.created_at:=now();new.updated_at:=now();
+ return new;
+end; $$;
+revoke all on function public.validate_digital_service_order() from public,anon,authenticated;
