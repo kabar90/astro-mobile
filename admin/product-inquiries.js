@@ -210,6 +210,8 @@ async function loadProductsForCategory(categoryId) {
 }
 async function openInquiry(item) {
   activeInquiry=item;
+  $("inquiryAdminList").classList.add("hide");
+  $("refreshInquiries").classList.add("hide");
   $("inquiryReplyPanel").classList.remove("hide");
   $("inquiryReplyTitle").textContent="الرد على الاستفسار #"+item.id+" — "+sectionNames[item.category_id]+" — "+item.device_model;
   $("inquiryReplyText").value=item.admin_reply||"";
@@ -273,7 +275,12 @@ $("saveInquiryReply")?.addEventListener("click",async()=>{
   finally{button.disabled=false;}
 });
 $("refreshInquiries")?.addEventListener("click",loadInquiries);
-$("closeInquiryReply")?.addEventListener("click",()=>{$("inquiryReplyPanel").classList.add("hide");activeInquiry=null;});
+$("closeInquiryReply")?.addEventListener("click",()=>{
+  $("inquiryReplyPanel").classList.add("hide");
+  $("inquiryAdminList").classList.remove("hide");
+  $("refreshInquiries").classList.remove("hide");
+  activeInquiry=null;
+});
 document.querySelector('nav button[data-view="productInquiries"]')?.addEventListener("click",loadInquiries);
 sb.auth.getSession().then(({data,error})=>{
   if(error){message(error.message,true);return;}
