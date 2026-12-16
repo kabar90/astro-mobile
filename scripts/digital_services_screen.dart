@@ -179,7 +179,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
         if (services.isEmpty) panel(const Text('لا توجد خدمات مفعّلة في هذه المجموعة حالياً.')),
         ...services.map((s) => panel(ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const CircleAvatar(backgroundColor: Color(0xFFEAF4FF),child: Icon(Icons.bolt,color: blue)),
+          leading: CircleAvatar(backgroundColor: const Color(0xFFEAF4FF),child: const Icon(Icons.bolt,color: Color(0xFF087EBD))),
           title: Text(s['name'].toString(),style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text((s['description'] ?? '').toString()),
           trailing: const Icon(Icons.arrow_forward_ios,size: 16,color: blue),
