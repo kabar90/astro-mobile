@@ -25,12 +25,6 @@ function subscribeDigitalServiceOrders(){
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'digital_service_orders'},payload=>{
    const o=payload.new||{};if(!o.id||digitalOrderIds.has(String(o.id)))return;
    digitalOrderIds.add(String(o.id));
-   const title='طلب خدمة رقمية جديد';
-   const body='طلب '+(o.service_name_snapshot||'خدمة')+' رقم #'+o.id;
-   say(body);
-   if('Notification' in window && Notification.permission==='granted'){
-    try{new Notification(title,{body,tag:'astro-digital-order-'+o.id,dir:'rtl',lang:'ar'});}catch(e){console.warn('Digital order browser notification failed',e);}
-   }
    if(!$('digitalServicesView')?.classList.contains('hide'))load();
   })
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'digital_service_orders'},payload=>{
