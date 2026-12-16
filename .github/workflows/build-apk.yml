@@ -11,6 +11,7 @@ on:
       - 'patches/**'
       - 'scripts/**'
 
+# Digital services rebuild trigger: compile latest flat service screen and category tap route.
 permissions:
   contents: write
 
