@@ -92,7 +92,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   );
 
   Widget _serviceDetailsPage(Map<String,dynamic> s) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(statusBarColor: navy,statusBarIconBrightness: Brightness.light,systemNavigationBarColor: navy,systemNavigationBarIconBrightness: Brightness.light,systemNavigationBarDividerColor: navy),
+    value: const SystemUiOverlayStyle(statusBarColor: navy,statusBarIconBrightness: Brightness.light,systemNavigationBarColor: navy,systemNavigationBarIconBrightness: Brightness.light,systemNavigationBarDividerColor: navy,systemNavigationBarContrastEnforced: false),
     child: Scaffold(
     backgroundColor: navy,
     appBar: AppBar(title: Text(s['name'].toString()),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
@@ -101,7 +101,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
         const Text('نوع الاشتراك',style: TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),
         const SizedBox(height:10),
         panel(Column(children:[
-          RadioListTile<String>(value:'shahid_renewal',groupValue:selectedShahidType,activeColor:cyan,title:const Text('تجديد حساب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('أدخل البريد الإلكتروني وكلمة المرور للحساب الحالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>{selectedShahidType=v;selectedPackage=null;});}),
+          RadioListTile<String>(value:'shahid_renewal',groupValue:selectedShahidType,activeColor:cyan,title:const Text('تجديد حساب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('أدخل البريد الإلكتروني وكلمة المرور للحساب الحالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(() { selectedShahidType = v; selectedPackage = null; });}),
           RadioListTile<String>(value:'shahid_new',groupValue:selectedShahidType,activeColor:cyan,title:const Text('اشتراك حساب جديد',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('اشتراك جديد دون بيانات حساب حالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>{selectedShahidType=v;selectedPackage=null;});}),
         ])),
         const SizedBox(height:16),
