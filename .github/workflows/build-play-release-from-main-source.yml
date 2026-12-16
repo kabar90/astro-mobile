@@ -646,7 +646,7 @@ jobs:
           expected = (1, 2, 0, 3)
           if old_version != expected:
               raise SystemExit(f"Unexpected approved source version {old_version}; expected {expected}. Refusing to build.")
-          new = "version: 1.2.10+15"
+          new = "version: 1.2.11+16"
           p.write_text(s.replace(m.group(0), new, 1))
           print(f"Set verified Google Play release version: {m.group(0).strip()} -> {new}")
           PY
@@ -674,7 +674,7 @@ jobs:
           echo "Final digital services source verified before Gradle."
 
       - name: Build release Android App Bundle with Gradle diagnostics
-        if: ${{ inputs.build_aab }}
+        if: ${{ github.event_name == 'push' || inputs.build_aab }}
         working-directory: astro_mobile
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
@@ -690,7 +690,7 @@ jobs:
           ./gradlew :app:signReleaseBundle --stacktrace --info --no-daemon
 
       - name: Verify bundle signature and certificate
-        if: ${{ inputs.build_aab }}
+        if: ${{ github.event_name == 'push' || inputs.build_aab }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
@@ -762,7 +762,7 @@ jobs:
           retention-days: 14
 
       - name: Upload fresh Google Play AAB
-        if: ${{ inputs.build_aab }}
+        if: ${{ github.event_name == 'push' || inputs.build_aab }}
         uses: actions/upload-artifact@v4
         with:
           name: ASTRO-MOBILE-FRESH-GOOGLE-PLAY-AAB
