@@ -668,6 +668,14 @@ jobs:
           test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           echo "Custom ASTRO MOBILE launcher icon resources generated and verified."
 
+      - name: Reinstall and verify digital services screen immediately before build
+        run: |
+          set -e
+          cp scripts/digital_services_screen.dart astro_mobile/lib/screens/digital_services_screen.dart
+          ! grep -q "astroSurface" astro_mobile/lib/screens/digital_services_screen.dart
+          grep -q "color: Color(0xFF087EBD)" astro_mobile/lib/screens/digital_services_screen.dart
+          echo "Final digital services source verified before Gradle."
+
       - name: Build release Android App Bundle with Gradle diagnostics
         working-directory: astro_mobile
         env:
