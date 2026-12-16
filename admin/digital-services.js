@@ -30,10 +30,33 @@ function renderGroups(){
 async function saveGroup(){const p={name:$('gName').value.trim(),slug:$('gSlug').value.trim(),description:$('gDesc').value.trim()||null,icon:$('gIcon').value.trim()||'apps',sort_order:Number($('gSort').value)||0,is_active:$('gActive').checked,updated_at:new Date().toISOString()};if(!p.name||!p.slug)return say('أدخل الاسم والمعرّف.',true);const q=editGroup?sb().from('digital_service_groups').update(p).eq('id',editGroup.id):sb().from('digital_service_groups').insert(p);const {error}=await q;if(error)return say(error.message,true);editGroup=null;await load();renderGroups();}
 function renderServices(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editService?'تعديل خدمة':'إضافة خدمة');
- f.append(select('المجموعة','sGroup',groups.map(g=>({value:g.id,label:g.name})),editService?.group_id??groups[0]?.id),input('اسم الخدمة','sName',editService?.name),input('المعرّف slug','sSlug',editService?.slug),textarea('الوصف','sDesc',editService?.description),textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(editService?.customer_fields||[{key:'player_id',label:'معرّف اللاعب',type:'text',required:true}],null,2)),input('رابط الصورة','sImage',editService?.image_url),input('ترتيب العرض','sSort',editService?.sort_order??0,'number'));
+ f.append(select('المجموعة','sGroup',groups.map(g=>({value:g.id,label:g.name})),editService?.group_id??groups[0]?.id),input('اسم الخدمة','sName',editService?.name),input('المعرّف slug','sSlug',editService?.slug),textarea('الوصف','sDesc',editService?.description),textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(editService?.customer_fields||[{key:'player_id',label:'معرّف اللاعب',type:'text',required:true}],null,2)),input('رابط الصورة (يُملأ تلقائياً بعد الرفع)','sImage',editService?.image_url),input('اختر أيقونة الخدمة من هاتفك','sImageFile','','file'));
+ const uploadHint=node('small','اختر صورة PNG أو JPG أو WEBP بحد أقصى 5 ميغابايت، ثم اضغط رفع الأيقونة.');uploadHint.style.cssText='display:block;color:#52627a;margin:6px 0';
+ const preview=node('img');preview.id='sImagePreview';preview.alt='معاينة أيقونة الخدمة';preview.style.cssText='display:block;width:88px;height:88px;object-fit:contain;border:1px solid #dce5ef;border-radius:16px;margin:8px 0;background:#f5f8fc';preview.src=editService?.image_url||'';
+ f.append(uploadHint,preview,btn('رفع الأيقونة إلى المتجر',uploadServiceIcon),input('ترتيب العرض','sSort',editService?.sort_order??0,'number'));
  const c=node('input');c.type='checkbox';c.id='sActive';c.checked=editService?.is_active??true;const l=node('label',' مفعّلة');l.prepend(c);f.append(l);
  f.append(btn('حفظ الخدمة',saveService),btn('إلغاء',()=>{editService=null;renderServices();}));w.append(f);
  const list=wrap('الخدمات');services.forEach(s=>{const row=node('div',s.name+' · '+(groups.find(g=>g.id===s.group_id)?.name||'')+' · '+(s.is_active?'مفعّلة':'متوقفة'));row.style.cssText='padding:10px;border-top:1px solid #eee';row.append(btn('تعديل',()=>{editService=s;renderServices();}),btn(s.is_active?'إيقاف':'تفعيل',()=>toggle('digital_services',s.id,!s.is_active)));list.append(row);});w.append(list);
+}
+async function uploadServiceIcon(){
+ try{
+  await admin();
+  const file=$('sImageFile')?.files?.[0];
+  if(!file)return say('اختر صورة الأيقونة أولاً.',true);
+  const allowed=['image/jpeg','image/png','image/webp'];
+  if(!allowed.includes(file.type))return say('الصيغ المسموحة: JPG وPNG وWEBP فقط.',true);
+  if(file.size>5*1024*1024)return say('حجم الصورة يجب ألا يتجاوز 5 ميغابايت.',true);
+  const slug=($('sSlug').value.trim()||'digital-service').replace(/[^a-zA-Z0-9_-]/g,'-');
+  const ext=file.type==='image/png'?'png':(file.type==='image/webp'?'webp':'jpg');
+  const path='digital-services/'+slug+'/'+Date.now()+'.'+ext;
+  say('جارٍ رفع الأيقونة...');
+  const {error}=await sb().storage.from('products').upload(path,file,{contentType:file.type,upsert:false});
+  if(error)throw error;
+  const {data}=sb().storage.from('products').getPublicUrl(path);
+  $('sImage').value=data.publicUrl;
+  $('sImagePreview').src=data.publicUrl;
+  say('تم رفع الأيقونة. اضغط حفظ الخدمة لاعتمادها.');
+ }catch(e){say('تعذر رفع الأيقونة: '+e.message,true);}
 }
 async function saveService(){let fields;try{fields=JSON.parse($('sFields').value||'[]');if(!Array.isArray(fields))throw Error('يجب أن تكون قائمة');}catch(e){return say('حقول JSON غير صحيحة: '+e.message,true);}const p={group_id:Number($('sGroup').value),name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
 function renderPackages(){
