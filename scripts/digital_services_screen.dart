@@ -90,39 +90,41 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   );
 
   Widget _serviceDetailsPage(Map<String,dynamic> s) => Scaffold(
-    backgroundColor: const Color(0xFFF5F8FC),
-    appBar: AppBar(title: Text(s['name'].toString()),backgroundColor: navy,foregroundColor: Colors.white),
+    backgroundColor: navy,
+    appBar: AppBar(title: Text(s['name'].toString()),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
     body: ListView(padding: const EdgeInsets.all(18),children: [
       Center(child: serviceArtwork(s)),
       const SizedBox(height: 12),
-      Text(s['name'].toString(),textAlign: TextAlign.center,style: const TextStyle(fontSize: 23,fontWeight: FontWeight.w900,color: navy)),
-      if ((s['description'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top:8,bottom:18),child: Text(s['description'].toString(),textAlign: TextAlign.center,style: const TextStyle(color: Color(0xFF53627A),fontSize:15))),
+      Text(s['name'].toString(),textAlign: TextAlign.center,style: const TextStyle(fontSize: 23,fontWeight: FontWeight.w900,color: Colors.white)),
+      if ((s['description'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top:8,bottom:18),child: Text(s['description'].toString(),textAlign: TextAlign.center,style: const TextStyle(color: Color(0xFFB8C6E2),fontSize:15))),
       panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
-        const Text('البيانات المطلوبة',style: TextStyle(fontSize:18,fontWeight: FontWeight.w900,color: navy)),
+        const Text('البيانات المطلوبة',style: TextStyle(fontSize:18,fontWeight: FontWeight.w900,color: Colors.white)),
         const SizedBox(height:8),
         ...((s['customer_fields'] as List? ?? []).map((raw) {
           final f = Map<String,dynamic>.from(raw as Map), key = f['key'].toString();
           return Padding(padding: const EdgeInsets.only(top:12),child: TextField(
             controller: fields[key],
             keyboardType: f['type']=='email'?TextInputType.emailAddress:(f['type']=='phone'?TextInputType.phone:TextInputType.text),
-            decoration: InputDecoration(labelText: f['label'].toString() + (f['required']==true?' *':''),filled:true,fillColor: const Color(0xFFF8FAFD),border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            style: const TextStyle(color: Colors.white,fontSize:16),
+            cursorColor: cyan,
+            decoration: InputDecoration(labelText: f['label'].toString() + (f['required']==true?' *':''),labelStyle: const TextStyle(color: Color(0xFFB8C6E2)),hintStyle: const TextStyle(color: Color(0xFF8292B2)),filled:true,fillColor: const Color(0xFF101B3D),enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),borderSide: BorderSide(color: neonPurple.withOpacity(.8))),focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),borderSide: const BorderSide(color: cyan,width:1.7))),
           ));
         })),
       ])),
       const SizedBox(height:16),
-      const Text('الباقات والأسعار',style: TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:navy)),
+      const Text('الباقات والأسعار',style: TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),
       const SizedBox(height:8),
       if (busy) const Center(child:CircularProgressIndicator()),
-      if (!busy && packages.isEmpty) panel(const Text('لا توجد باقات مفعّلة حالياً. يرجى مراجعة المتجر.',style:TextStyle(color:navy))),
+      if (!busy && packages.isEmpty) panel(const Text('لا توجد باقات مفعّلة حالياً. يرجى مراجعة المتجر.',style:TextStyle(color:Color(0xFFB8C6E2)))),
       ...packages.map((p) => panel(ListTile(
         contentPadding: EdgeInsets.zero,
-        title: Text(p['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:navy)),
-        subtitle: Text((p['description'] ?? p['amount_label'] ?? '').toString(),style:const TextStyle(color:Color(0xFF53627A))),
-        trailing: Text((p['price'] as num).toStringAsFixed(2)+' د.ل',style:const TextStyle(color:blue,fontWeight:FontWeight.w900,fontSize:16)),
+        title: Text(p['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),
+        subtitle: Text((p['description'] ?? p['amount_label'] ?? '').toString(),style:const TextStyle(color:Color(0xFFB8C6E2))),
+        trailing: Text((p['price'] as num).toStringAsFixed(2)+' د.ل',style:const TextStyle(color:cyan,fontWeight:FontWeight.w900,fontSize:16)),
         onTap: busy ? null : () => createOrder(p),
       ))),
       const SizedBox(height:8),
-      const Text('يتم تنفيذ الشحن يدوياً بعد تأكيد التحويل البنكي وإرسال الإيصال.',textAlign:TextAlign.center,style:TextStyle(color:Color(0xFF53627A))),
+      const Text('يتم تنفيذ الشحن يدوياً بعد تأكيد التحويل البنكي وإرسال الإيصال.',textAlign:TextAlign.center,style:TextStyle(color:Color(0xFFB8C6E2))),
     ]),
   );
 
@@ -219,7 +221,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
 
   Widget panel(Widget child) => Container(
     margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Colors.white,borderRadius: BorderRadius.circular(14),border: Border.all(color: const Color(0xFFE3EAF2))),
+    decoration: BoxDecoration(color: cardNavy,borderRadius: BorderRadius.circular(18),border: Border.all(color: neonPurple.withOpacity(.8),width:1.2),boxShadow:[BoxShadow(color: neonPurple.withOpacity(.08),blurRadius:10,offset:const Offset(0,3))]),
     child: child,
   );
 
@@ -261,10 +263,10 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
         const Text('طلباتي الرقمية',style: TextStyle(fontSize: 18,fontWeight: FontWeight.w900,color: Colors.white)),
         if (orders.isEmpty) panel(const Text('لا توجد طلبات رقمية حتى الآن.',style: TextStyle(color: navy))),
         ...orders.map((o) => panel(Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-          Text('#' + o['id'].toString() + ' · ' + o['service_name_snapshot'].toString(),style: const TextStyle(fontWeight: FontWeight.w900)),
-          Text(o['package_name_snapshot'].toString() + ' · ' + (o['total_price'] as num).toStringAsFixed(2) + ' د.ل'),
+          Text('#' + o['id'].toString() + ' · ' + o['service_name_snapshot'].toString(),style: const TextStyle(fontWeight: FontWeight.w900,color:Colors.white)),
+          Text(o['package_name_snapshot'].toString() + ' · ' + (o['total_price'] as num).toStringAsFixed(2) + ' د.ل',style:const TextStyle(color:Color(0xFFB8C6E2))),
           Text(statusText(o['status'].toString()),style: const TextStyle(color: blue,fontWeight: FontWeight.bold)),
-          if ((o['admin_note'] ?? '').toString().isNotEmpty) Text('ملاحظة المتجر: ' + o['admin_note'].toString()),
+          if ((o['admin_note'] ?? '').toString().isNotEmpty) Text('ملاحظة المتجر: ' + o['admin_note'].toString(),style:const TextStyle(color:Color(0xFFB8C6E2))),
           if (o['status']=='awaiting_payment' && o['payment_status']=='unpaid')
             TextButton.icon(onPressed: () => showPayment(o['id'] as int),icon: const Icon(Icons.receipt_long),label: const Text('إرسال إيصال التحويل')),
         ]))),
