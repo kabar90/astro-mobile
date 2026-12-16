@@ -4,7 +4,7 @@ let groups=[],services=[],packages=[],orders=[],activeOrder=null,editGroup=null,
 const sb=()=>window.sb||window.supabaseClient;
 const say=(s,bad=false)=>{const n=$('dsMsg');if(n){n.textContent=s;n.style.color=bad?'#b42318':'#087eBD';}};
 const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
-const btn=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
+const btn=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=e=>fn(e);return b;};
 const wrap=(title)=>{const d=node('div');d.style.cssText='border:1px solid #dce5ef;border-radius:12px;padding:14px;margin:12px 0;background:#fff';d.append(node('h3',title));return d;};
 const input=(label,id,value='',type='text')=>{const l=node('label',label),i=node('input');i.id=id;i.type=type;i.value=value??'';i.style.cssText='display:block;width:100%;padding:9px;box-sizing:border-box';l.style.display='block';l.append(i);return l;};
 const textarea=(label,id,value='')=>{const l=node('label',label),i=node('textarea');i.id=id;i.rows=3;i.value=value??'';i.style.cssText='display:block;width:100%;padding:9px;box-sizing:border-box';l.style.display='block';l.append(i);return l;};
@@ -74,9 +74,23 @@ function renderServices(){
   const title=node('strong',s.name);title.style.cssText='display:block;font-size:16px;color:#14284b';
   const status=node('small',s.is_active?'مفعّلة':'متوقفة');status.style.color=s.is_active?'#16834a':'#b42318';
   details.append(title,status);
-  const edit=btn('تعديل',()=>{editService=s;renderServices();});
+  const edit=btn('تعديل',e=>{
+   e.preventDefault();
+   e.stopPropagation();
+   editService=s;
+   activeTab='services';
+   say('فتح تعديل الخدمة: '+s.name);
+   renderServices();
+   const form=$('dsWork')?.firstElementChild;
+   if(form)form.scrollIntoView({behavior:'smooth',block:'start'});
+  });
   row.append(image,details,edit);
-  row.onclick=e=>{if(e.target!==edit){editService=s;renderServices();}};
+  row.addEventListener('click',e=>{
+   if(e.target===edit||edit.contains(e.target))return;
+   editService=s;
+   activeTab='services';
+   renderServices();
+  });
   w.append(row);
  });
 }
