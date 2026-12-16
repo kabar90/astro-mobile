@@ -18,7 +18,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   List<Map<String, dynamic>> services = [], packages = [], orders = [];
   Map<String, dynamic>? service;
   final Map<String, TextEditingController> fields = {};
-  static const blue = Color(0xFF087EBD), navy = Color(0xFF17264F);
+  static const blue = Color(0xFF45C9F5), navy = Color(0xFF050B20), cardNavy = Color(0xFF101B3D), neonPurple = Color(0xFF8B4DCE), cyan = Color(0xFF35C8F2);
 
   @override
   void initState() { super.initState(); load(); }
@@ -84,9 +84,9 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   }
 
   Widget _serviceFallback(Map<String,dynamic> s) => Container(
-    width: 72,height: 72,
-    decoration: BoxDecoration(color: serviceColor(s).withOpacity(.12),borderRadius: BorderRadius.circular(20),border: Border.all(color: serviceColor(s).withOpacity(.25))),
-    child: Icon(serviceIcon(s),size: 38,color: serviceColor(s)),
+    width: 84,height: 84,
+    decoration: BoxDecoration(color: const Color(0xFF18264F),borderRadius: BorderRadius.circular(24),border: Border.all(color: cyan.withOpacity(.85),width: 1.5),boxShadow: [BoxShadow(color: cyan.withOpacity(.12),blurRadius: 12)]),
+    child: Icon(serviceIcon(s),size: 42,color: serviceColor(s)),
   );
 
   Widget _serviceDetailsPage(Map<String,dynamic> s) => Scaffold(
@@ -225,13 +225,15 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF5F8FC),
-    appBar: AppBar(title: const Text('الخدمات الرقمية'),backgroundColor: navy,foregroundColor: Colors.white),
+    backgroundColor: navy,
+    appBar: AppBar(title: const Text('الخدمات الرقمية'),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
     body: loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
       onRefresh: load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
         if (error != null) panel(Text(error!,style: const TextStyle(color: Colors.red))),
-        const Text('اختر الخدمة',style: TextStyle(fontSize: 19,fontWeight: FontWeight.w900,color: navy)),
+        const Text('اختر الخدمة',style: TextStyle(fontSize: 20,fontWeight: FontWeight.w900,color: Colors.white)),
+        const SizedBox(height: 3),
+        const Text('اختر الخدمة لعرض المتطلبات والباقات',style: TextStyle(fontSize: 13,color: Color(0xFF9AA9C8))),
         const SizedBox(height: 12),
         if (services.isEmpty) panel(const Text('لا توجد خدمات مفعّلة في هذه المجموعة حالياً.',style: TextStyle(color: navy))),
         GridView.builder(
@@ -244,19 +246,19 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
               onTap: busy ? null : () => chooseService(s),
               child: Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFFE1E8F1)),boxShadow:[BoxShadow(color:Colors.black.withOpacity(.035),blurRadius:10,offset:const Offset(0,4))]),
+                decoration: BoxDecoration(color:cardNavy,borderRadius:BorderRadius.circular(26),border:Border.all(color:neonPurple,width:1.5),boxShadow:[BoxShadow(color:neonPurple.withOpacity(.16),blurRadius:14,offset:const Offset(0,5))]),
                 child: Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-                  serviceArtwork(s),const SizedBox(height:12),
-                  Text(s['name'].toString(),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:navy)),
+                  Container(padding: const EdgeInsets.all(7),decoration: BoxDecoration(color: const Color(0xFF101B3D),borderRadius: BorderRadius.circular(28),border: Border.all(color: cyan.withOpacity(.55),width: 1.2)),child: serviceArtwork(s)),const SizedBox(height:12),
+                  Text(s['name'].toString(),textAlign:TextAlign.center,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Colors.white)),
                   const SizedBox(height:5),
-                  Text('عرض الباقات والأسعار',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:serviceColor(s),fontWeight:FontWeight.w700)),
+                  Text('عرض الباقات والأسعار',textAlign:TextAlign.center,style:const TextStyle(fontSize:12,color:cyan,fontWeight:FontWeight.w700)),
                 ]),
               ),
             );
           },
         ),
         const SizedBox(height: 18),
-        const Text('طلباتي الرقمية',style: TextStyle(fontSize: 17,fontWeight: FontWeight.w900,color: navy)),
+        const Text('طلباتي الرقمية',style: TextStyle(fontSize: 18,fontWeight: FontWeight.w900,color: Colors.white)),
         if (orders.isEmpty) panel(const Text('لا توجد طلبات رقمية حتى الآن.',style: TextStyle(color: navy))),
         ...orders.map((o) => panel(Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
           Text('#' + o['id'].toString() + ' · ' + o['service_name_snapshot'].toString(),style: const TextStyle(fontWeight: FontWeight.w900)),
