@@ -177,3 +177,54 @@ from public.digital_service_groups where slug='game-topups' on conflict(slug) do
 insert into public.categories(name,parent_id,is_active,sort_order)
 values('خدمات رقمية',null,true,20)
 on conflict(name) do nothing;
+
+-- Security hardening: customers can only submit a receipt for their own unpaid order.
+grant update on public.digital_service_orders to authenticated;
+drop policy if exists "Customers submit own digital service payment receipt" on public.digital_service_orders;
+create policy "Customers submit own digital service payment receipt" on public.digital_service_orders
+for update to authenticated
+using(user_id=(select auth.uid()) and status='awaiting_payment' and payment_status='unpaid')
+with check(user_id=(select auth.uid()) and status='payment_review' and payment_status='submitted');
+
+create or replace function public.astro_submit_digital_service_receipt(p_order_id bigint,p_receipt_path text)
+returns void language plpgsql security invoker set search_path=public,auth as $$
+declare v_user uuid:=auth.uid();
+begin
+ if v_user is null then raise exception 'Authentication required'; end if;
+ if p_receipt_path is null or p_receipt_path !~ ('^'||v_user::text||'/'||p_order_id::text||'/[^/]+$') then raise exception 'Invalid receipt path'; end if;
+ update public.digital_service_orders set receipt_path=p_receipt_path,payment_status='submitted',status='payment_review',payment_submitted_at=now(),updated_at=now()
+ where id=p_order_id and user_id=v_user and status='awaiting_payment' and payment_status='unpaid';
+ if not found then raise exception 'الطلب غير متاح لإرسال إيصال الدفع.'; end if;
+end; $$;
+revoke all on function public.astro_submit_digital_service_receipt(bigint,text) from public,anon;
+grant execute on function public.astro_submit_digital_service_receipt(bigint,text) to authenticated;
+
+create or replace function public.guard_digital_service_order_update()
+returns trigger language plpgsql set search_path=public,auth as $$
+declare v_admin boolean:=lower(coalesce(auth.jwt()->>'email',''))='ahmedkabar.ak@gmail.com';
+begin
+ if new.user_id is distinct from old.user_id or new.service_id is distinct from old.service_id
+ or new.package_id is distinct from old.package_id or new.service_name_snapshot is distinct from old.service_name_snapshot
+ or new.package_name_snapshot is distinct from old.package_name_snapshot or new.customer_data is distinct from old.customer_data
+ or new.total_price is distinct from old.total_price then raise exception 'لا يمكن تغيير بيانات الطلب الأساسية أو سعره بعد إنشائه.'; end if;
+ if not v_admin then
+   if old.status<>'awaiting_payment' or old.payment_status<>'unpaid'
+      or new.status<>'payment_review' or new.payment_status<>'submitted'
+      or new.receipt_path is null or new.receipt_path !~ ('^'||old.user_id::text||'/'||old.id::text||'/[^/]+$')
+      or new.admin_note is distinct from old.admin_note or new.fulfillment_reference is distinct from old.fulfillment_reference
+      or new.payment_confirmed_at is distinct from old.payment_confirmed_at or new.fulfilled_at is distinct from old.fulfilled_at then
+     raise exception 'غير مسموح بتعديل هذا الطلب.';
+   end if;
+   new.payment_submitted_at:=coalesce(old.payment_submitted_at,now());
+ else
+   if new.status in ('paid','processing','completed') and new.payment_status<>'confirmed' then raise exception 'لا يمكن تنفيذ الشحن قبل تأكيد الدفع.'; end if;
+   if new.status='payment_review' and (new.receipt_path is null or new.payment_status not in ('submitted','confirmed')) then raise exception 'لا يمكن تحويل الطلب للمراجعة دون إيصال دفع صالح.'; end if;
+   if new.payment_status='confirmed' and new.payment_confirmed_at is null then new.payment_confirmed_at:=now(); end if;
+   if new.status='completed' and new.fulfilled_at is null then new.fulfilled_at:=now(); end if;
+ end if;
+ new.updated_at:=now();return new;
+end; $$;
+drop trigger if exists trg_guard_digital_service_order_update on public.digital_service_orders;
+create trigger trg_guard_digital_service_order_update before update on public.digital_service_orders
+for each row execute function public.guard_digital_service_order_update();
+revoke all on function public.guard_digital_service_order_update() from public,anon,authenticated;
