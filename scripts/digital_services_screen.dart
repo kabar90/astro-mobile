@@ -102,7 +102,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
           RadioListTile<String>(value:'shahid_new',groupValue:selectedShahidType,activeColor:cyan,title:const Text('اشتراك حساب جديد',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('اشتراك جديد دون بيانات حساب حالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>selectedShahidType=v);}),
         ])),
         const SizedBox(height:16),
-      ]ListView(padding: const EdgeInsets.all(18),children: [
+      ],
       Center(child: serviceArtwork(s)),
       const SizedBox(height: 12),
       Text(s['name'].toString(),textAlign: TextAlign.center,style: const TextStyle(fontSize: 23,fontWeight: FontWeight.w900,color: Colors.white)),
