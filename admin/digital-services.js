@@ -51,6 +51,29 @@ function renderOrders(){
  orders.forEach(o=>{const row=node('div');row.style.cssText='padding:12px;border-top:1px solid #eee';row.append(node('strong','#'+o.id+' · '+o.service_name_snapshot+' · '+o.package_name_snapshot),node('p',Number(o.total_price).toFixed(2)+' د.ل · '+(labels[o.status]||o.status)+' · الدفع: '+o.payment_status),btn('فتح الطلب',()=>openOrder(o)));list.append(row);});
  if(!orders.length)list.append(node('p','لا توجد طلبات حتى الآن.'));w.append(list);
 }
-async function openOrder(o){activeOrder=o;activeOrder.receiptUrl=null;if(o.receipt_path){const r=await sb().storage.from('digital-service-receipts').createSignedUrl(o.receipt_path,3600);activeOrder.receiptUrl=r.data?.signedUrl||null;}renderOrders();const p=wrap('تفاصيل الطلب #'+o.id);p.append(node('p','بيانات العميل: '+JSON.stringify(o.customer_data||{})),node('p,'));}
+async function openOrder(o){
+ activeOrder=o;activeOrder.receiptUrl=null;
+ if(o.receipt_path){const r=await sb().storage.from('digital-service-receipts').createSignedUrl(o.receipt_path,3600);activeOrder.receiptUrl=r.data?.signedUrl||null;}
+ renderOrders();
+ const p=wrap('تفاصيل الطلب #'+o.id);
+ p.append(node('p','بيانات العميل: '+JSON.stringify(o.customer_data||{})));
+ p.append(node('p','القيمة: '+Number(o.total_price).toFixed(2)+' د.ل | حالة الدفع: '+o.payment_status));
+ if(activeOrder.receiptUrl){const a=node('a','فتح إيصال التحويل');a.href=activeOrder.receiptUrl;a.target='_blank';a.rel='noopener';p.append(a);}else p.append(node('p','لا يوجد إيصال مرفق.'));
+ p.append(select('حالة الطلب','oStatus',[['awaiting_payment','بانتظار الدفع'],['payment_review','مراجعة الإيصال'],['paid','مدفوع'],['processing','جارٍ التنفيذ'],['completed','مكتمل'],['rejected','مرفوض'],['cancelled','ملغي']].map(x=>({value:x[0],label:x[1]})),o.status));
+ p.append(select('حالة الدفع','oPayment',[['unpaid','غير مدفوع'],['submitted','الإيصال مرسل'],['confirmed','مؤكد'],['rejected','مرفوض']].map(x=>({value:x[0],label:x[1]})),o.payment_status));
+ p.append(textarea('ملاحظة للعميل','oNote',o.admin_note||''),input('مرجع تنفيذ الشحن','oRef',o.fulfillment_reference||''));
+ p.append(btn('حفظ تحديث الطلب',saveOrder),btn('إغلاق التفاصيل',()=>{activeOrder=null;renderOrders();}));
+ $('dsWork').append(p);
+}
+async function saveOrder(){
+ const status=$('oStatus').value,payment=$('oPayment').value;
+ if(['paid','processing','completed'].includes(status)&&payment!=='confirmed')return say('لا يمكن تنفيذ الطلب قبل تأكيد الدفع.',true);
+ const patch={status,payment_status:payment,admin_note:$('oNote').value.trim()||null,fulfillment_reference:$('oRef').value.trim()||null,updated_at:new Date().toISOString()};
+ if(payment==='confirmed')patch.payment_confirmed_at=new Date().toISOString();
+ if(status==='completed')patch.fulfilled_at=new Date().toISOString();
+ const {error}=await sb().from('digital_service_orders').update(patch).eq('id',activeOrder.id);
+ if(error)return say('تعذر حفظ الطلب: '+error.message,true);
+ activeOrder=null;await load();renderOrders();
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
