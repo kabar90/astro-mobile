@@ -45,7 +45,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
 
   Future<void> loadServices() async {
     if (group == null) return;
-    final rows = await db.from('digital_services').select('id,name,description,customer_fields').eq('group_id', group!['id']).eq('is_active', true).order('sort_order');
+    final rows = await db.from('digital_services').select('id,name,description,image_url,customer_fields').eq('group_id', group!['id']).eq('is_active', true).order('sort_order');
     if (!mounted) return;
     setState(() { services = List<Map<String,dynamic>>.from(rows); service = null; packages = []; });
   }
