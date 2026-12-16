@@ -40,6 +40,7 @@ jobs:
           node --check admin/app.js
           node --check admin/login.js
           node --check admin/product-watchdog.js
+          node --check admin/digital-services.js
 
       - name: Prepare dashboard and download page
         run: |
