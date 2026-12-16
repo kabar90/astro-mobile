@@ -31,7 +31,7 @@ async function saveGroup(){const p={name:$('gName').value.trim(),slug:$('gSlug')
 function renderServices(){
  const w=$('dsWork');w.replaceChildren();
  if(editService!==null){
-  const s=editService;
+  const s=typeof editService==='object'?editService:null;
   const f=wrap(s?'تعديل الخدمة':'إضافة خدمة جديدة');
   f.append(input('اسم الخدمة','sName',s?.name),input('المعرّف slug','sSlug',s?.slug),textarea('الوصف','sDesc',s?.description),
    textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(s?.customer_fields||[{key:'player_id',label:'معرّف اللاعب',type:'text',required:true}],null,2)),
@@ -47,7 +47,7 @@ function renderServices(){
  }
  const head=wrap('الخدمات الرقمية');
  head.append(node('p','كل الخدمات في قائمة واحدة. اضغط على أي خدمة لفتح صفحة تعديلها وإضافة صورتها.'));
- head.append(btn('+ إضافة خدمة جديدة',()=>{editService={};renderServices();}));
+ head.append(btn('+ إضافة خدمة جديدة',()=>{editService='new';renderServices();}));
  w.append(head);
  services.forEach(s=>{
   const row=node('div');row.style.cssText='display:flex;align-items:center;gap:12px;padding:13px;margin:10px 0;border:1px solid #dce5ef;border-radius:14px;background:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(20,45,75,.04)';
@@ -83,7 +83,7 @@ async function uploadServiceIcon(){
   say('تم رفع الأيقونة. اضغط حفظ الخدمة لاعتمادها.');
  }catch(e){say('تعذر رفع الأيقونة: '+e.message,true);}
 }
-async function saveService(){let fields;try{fields=JSON.parse($('sFields').value||'[]');if(!Array.isArray(fields))throw Error('يجب أن تكون قائمة');}catch(e){return say('حقول JSON غير صحيحة: '+e.message,true);}const p={group_id:Number(editService?.group_id||groups[0]?.id),name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
+async function saveService(){let fields;try{fields=JSON.parse($('sFields').value||'[]');if(!Array.isArray(fields))throw Error('يجب أن تكون قائمة');}catch(e){return say('حقول JSON غير صحيحة: '+e.message,true);}const p={group_id:Number(editService?.group_id||groups[0]?.id),name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
 function renderPackages(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editPackage?'تعديل باقة':'إضافة باقة');
  f.append(select('الخدمة','pService',services.map(s=>({value:s.id,label:s.name})),editPackage?.service_id??services[0]?.id),input('اسم الباقة','pName',editPackage?.name),input('المدة أو الكمية','pAmount',editPackage?.amount_label),textarea('الوصف','pDesc',editPackage?.description),input('السعر بالدينار الليبي','pPrice',editPackage?.price??'','number'),input('ترتيب العرض','pSort',editPackage?.sort_order??0,'number'));
