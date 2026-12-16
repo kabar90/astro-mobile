@@ -52,9 +52,14 @@ function renderServices(){
   ];
   const defaultFields=s?.customer_fields||defaultGameFields;
   f.append(input('اسم الخدمة','sName',s?.name),input('المعرّف slug','sSlug',s?.slug),textarea('الوصف','sDesc',s?.description),
-   select('مجموعة الخدمة','sGroup',groups.map(g=>({value:g.id,label:g.name})),s?.group_id??groups.find(g=>g.slug==='game-topups')?.id??groups[0]?.id),
-   textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(defaultFields,null,2)),
-   input('رابط صورة الأيقونة','sImage',s?.image_url));
+   select('مجموعة الخدمة','sGroup',groups.map(g=>({value:g.id,label:g.name})),s?.group_id??groups.find(g=>g.slug==='game-topups')?.id??groups[0]?.id));
+  const fieldsBox=wrap('حقول بيانات العميل التي ستظهر عند الطلب');
+  fieldsBox.id='sCustomerFields';
+  fieldsBox.append(node('p','تحكم في البيانات المطلوبة لكل خدمة: معرّف اللاعب، الاسم داخل اللعبة، البريد الإلكتروني، كلمة المرور أو أي حقل آخر.'));
+  const fieldRows=node('div');fieldRows.id='sFieldRows';fieldsBox.append(fieldRows);
+  (Array.isArray(defaultFields)?defaultFields:[]).forEach(field=>addCustomerField(field));
+  fieldsBox.append(btn('+ إضافة حقل للعميل',()=>addCustomerField({key:'',label:'',type:'text',required:true})));
+  f.append(fieldsBox,input('رابط صورة الأيقونة','sImage',s?.image_url));
   const pickerLabel=node('label','اختر صورة الأيقونة من الاستوديو');
   pickerLabel.style.cssText='display:block;margin:10px 0;padding:10px;border:1px dashed #087ebd;border-radius:10px;background:#f3f8ff';
   const imagePicker=node('input');
@@ -126,7 +131,23 @@ async function uploadServiceIcon(){
   say('تم رفع الأيقونة. اضغط حفظ الخدمة لاعتمادها.');
  }catch(e){say('تعذر رفع الأيقونة: '+e.message,true);}
 }
-async function saveService(){let fields;try{fields=JSON.parse($('sFields').value||'[]');if(!Array.isArray(fields))throw Error('يجب أن تكون قائمة');}catch(e){return say('حقول JSON غير صحيحة: '+e.message,true);}const groupId=Number($('sGroup').value);const selectedGroup=groups.find(g=>Number(g.id)===groupId);if(selectedGroup?.slug==='game-topups'){const requiredGameFields=[{key:'player_id',label:'معرّف اللعبة (Player ID)',type:'text',required:true},{key:'player_name',label:'الاسم داخل اللعبة (In-Game Name)',type:'text',required:true}];for(const requiredField of requiredGameFields){const existing=fields.find(x=>x?.key===requiredField.key);if(existing){existing.label=requiredField.label;existing.required=true;}else fields.push(requiredField);}}const p={group_id:groupId,name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
+function addCustomerField(field={}){
+ const rows=$('sFieldRows');if(!rows)return;
+ const row=node('div');row.className='ds-customer-field';row.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:10px;margin:8px 0;border:1px solid #e1e8f0;border-radius:10px;background:#f8fbff';
+ const key=input('اسم الحقل الداخلي','',field.key||'');key.querySelector('input').className='ds-field-key';
+ const label=input('الاسم الظاهر للعميل','',field.label||'');label.querySelector('input').className='ds-field-label';
+ const type=select('نوع البيانات','',[{value:'text',label:'نص'},{value:'number',label:'رقم'},{value:'email',label:'بريد إلكتروني'},{value:'password',label:'كلمة مرور'},{value:'tel',label:'رقم هاتف'}],field.type||'text');type.querySelector('select').className='ds-field-type';
+ const required=node('label','');const check=node('input');check.type='checkbox';check.className='ds-field-required';check.checked=field.required!==false;required.append(check,node('span',' مطلوب من العميل'));required.style.cssText='display:flex;align-items:center;gap:6px';
+ const remove=btn('حذف الحقل',()=>row.remove());row.append(key,label,type,required,remove);rows.append(row);
+}
+function readCustomerFields(){
+ const rows=[...document.querySelectorAll('#sFieldRows .ds-customer-field')];
+ const fields=rows.map(row=>({key:row.querySelector('.ds-field-key').value.trim(),label:row.querySelector('.ds-field-label').value.trim(),type:row.querySelector('.ds-field-type').value,required:row.querySelector('.ds-field-required').checked}));
+ if(fields.some(x=>!x.key||!x.label))throw Error('أدخل اسم الحقل والاسم الظاهر لكل حقل.');
+ if(new Set(fields.map(x=>x.key)).size!==fields.length)throw Error('لا يمكن تكرار اسم الحقل الداخلي.');
+ return fields;
+}
+async function saveService(){let fields;try{fields=readCustomerFields();}catch(e){return say(e.message,true);}const groupId=Number($('sGroup').value);const selectedGroup=groups.find(g=>Number(g.id)===groupId);if(selectedGroup?.slug==='game-topups'){const requiredGameFields=[{key:'player_id',label:'معرّف اللعبة (Player ID)',type:'text',required:true},{key:'player_name',label:'الاسم داخل اللعبة (In-Game Name)',type:'text',required:true}];for(const requiredField of requiredGameFields){const existing=fields.find(x=>x?.key===requiredField.key);if(existing){existing.label=requiredField.label;existing.required=true;}else fields.push(requiredField);}}const p={group_id:groupId,name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
 function renderPackages(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editPackage?'تعديل باقة':'إضافة باقة');
  f.append(select('الخدمة','pService',services.map(s=>({value:s.id,label:s.name})),editPackage?.service_id??services[0]?.id),
