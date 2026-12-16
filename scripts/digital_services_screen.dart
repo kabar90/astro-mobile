@@ -356,3 +356,5 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     ),
   ));
 }
+
+// Digital order tracking: dedicated customer history, realtime status refresh, payment and fulfillment details.
