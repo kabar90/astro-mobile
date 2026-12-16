@@ -55,5 +55,63 @@ if "DigitalServicesScreen()" not in text:
 """
     text = text[:at] + card + text[at:]
 
+
+# Route the real customer-facing category taps directly into the digital-services
+# screen; do not leave this category on the ordinary products catalogue.
+grid_old = """                          onTap: () => setState(() {
+                            categoryPageRootId = item.id;
+                            categoryPageSubcategoryId = null;
+                          }),"""
+grid_new = """                          onTap: () {
+                            if (item.name.contains('خدمات رقمية')) {
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => const DigitalServicesScreen()));
+                              return;
+                            }
+                            if (item.name.contains('العروض') || item.name.contains('تخفيض')) {
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => _AllOffersScreen(products: products)));
+                              return;
+                            }
+                            setState(() {
+                              categoryPageRootId = item.id;
+                              categoryPageSubcategoryId = null;
+                            });
+                          },"""
+if grid_old in text:
+    text = text.replace(grid_old, grid_new, 1)
+elif "item.name.contains('خدمات رقمية')" not in text:
+    raise SystemExit("All-categories card tap handler anchor is missing.")
+
+carousel_old = """                            onTap: () => setState(() {
+                              category = item.name;
+                              selectedCategoryId = item.id;
+                              selectedSubcategoryId = null;
+                              categoryPageRootId = item.id;
+                              categoryPageSubcategoryId = null;
+                              nav = 1;
+                            }),"""
+carousel_new = """                            onTap: () {
+                              if (item.name.contains('خدمات رقمية')) {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => const DigitalServicesScreen()));
+                                return;
+                              }
+                              if (item.name.contains('العروض') || item.name.contains('تخفيض')) {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => _AllOffersScreen(products: products)));
+                                return;
+                              }
+                              setState(() {
+                                category = item.name;
+                                selectedCategoryId = item.id;
+                                selectedSubcategoryId = null;
+                                categoryPageRootId = item.id;
+                                categoryPageSubcategoryId = null;
+                                nav = 1;
+                              });
+                            },"""
+if carousel_old in text:
+    text = text.replace(carousel_old, carousel_new, 1)
+elif "category = item.name;" not in text:
+    raise SystemExit("Home category carousel tap handler anchor is missing.")
+
+home.write_text(text, encoding="utf-8")
 home.write_text(text, encoding="utf-8")
 print("Digital services screen and category entry installed.")
