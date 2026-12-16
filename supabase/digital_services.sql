@@ -287,7 +287,8 @@ grant select, insert, update, delete on table public.digital_service_packages to
 -- Digital service order lifecycle notifications and live customer updates.
 -- Clone the existing protected admin-order webhook so the configured secret is reused
 -- without copying it into a second location.
-do $$
+drop trigger if exists astro_admin_new_digital_service_order on public.digital_service_orders;
+do $
 declare trigger_sql text;
 begin
   select pg_get_triggerdef(oid) into trigger_sql
