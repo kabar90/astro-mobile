@@ -15,6 +15,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   final picker = ImagePicker();
   bool loading = true, busy = false;
   String? error;
+  String selectedShahidType = 'shahid_renewal';
   List<Map<String, dynamic>> services = [], packages = [], orders = [];
   Map<String, dynamic>? service;
   final Map<String, TextEditingController> fields = {};
@@ -50,9 +51,9 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       final f = Map<String,dynamic>.from(item as Map);
       fields[f['key'].toString()] = TextEditingController();
     }
-    setState(() { service = s; busy = true; packages = []; });
+    setState(() { service = s; selectedShahidType = 'shahid_renewal'; busy = true; packages = []; });
     try {
-      final rows = await db.from('digital_service_packages').select('id,name,description,amount_label,price').eq('service_id', s['id']).eq('is_active', true).order('sort_order');
+      final rows = await db.from('digital_service_packages').select('id,name,description,amount_label,price,option_key').eq('service_id', s['id']).eq('is_active', true).order('sort_order');
       if (!mounted) return;
       setState(() { packages = List<Map<String,dynamic>>.from(rows); busy = false; });
       await Navigator.push(context, MaterialPageRoute(builder: (_) => _serviceDetailsPage(s)));
@@ -92,7 +93,16 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   Widget _serviceDetailsPage(Map<String,dynamic> s) => Scaffold(
     backgroundColor: navy,
     appBar: AppBar(title: Text(s['name'].toString()),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
-    body: ListView(padding: const EdgeInsets.all(18),children: [
+    body: StatefulBuilder(builder: (context, refreshDetails) => ListView(padding: const EdgeInsets.all(18),children: [
+      if (s['slug'] == 'shahid-vip') ...[
+        const Text('نوع الاشتراك',style: TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),
+        const SizedBox(height:10),
+        panel(Column(children:[
+          RadioListTile<String>(value:'shahid_renewal',groupValue:selectedShahidType,activeColor:cyan,title:const Text('تجديد حساب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('أدخل البريد الإلكتروني وكلمة المرور للحساب الحالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>selectedShahidType=v);}),
+          RadioListTile<String>(value:'shahid_new',groupValue:selectedShahidType,activeColor:cyan,title:const Text('اشتراك حساب جديد',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('اشتراك جديد دون بيانات حساب حالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>selectedShahidType=v);}),
+        ])),
+        const SizedBox(height:16),
+      ]ListView(padding: const EdgeInsets.all(18),children: [
       Center(child: serviceArtwork(s)),
       const SizedBox(height: 12),
       Text(s['name'].toString(),textAlign: TextAlign.center,style: const TextStyle(fontSize: 23,fontWeight: FontWeight.w900,color: Colors.white)),
@@ -102,6 +112,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
         const SizedBox(height:8),
         ...((s['customer_fields'] as List? ?? []).map((raw) {
           final f = Map<String,dynamic>.from(raw as Map), key = f['key'].toString();
+          if (f['visible_when'] != null && f['visible_when'] != selectedShahidType) return const SizedBox.shrink();
           return Padding(padding: const EdgeInsets.only(top:12),child: TextField(
             controller: fields[key],
             keyboardType: f['type']=='email'?TextInputType.emailAddress:(f['type']=='phone'?TextInputType.phone:TextInputType.text),
@@ -115,8 +126,8 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       const Text('الباقات والأسعار',style: TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),
       const SizedBox(height:8),
       if (busy) const Center(child:CircularProgressIndicator()),
-      if (!busy && packages.isEmpty) panel(const Text('لا توجد باقات مفعّلة حالياً. يرجى مراجعة المتجر.',style:TextStyle(color:Color(0xFFB8C6E2)))),
-      ...packages.map((p) => panel(ListTile(
+      if (!busy && packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).isEmpty) panel(const Text('لا توجد باقات مفعّلة لهذا النوع حالياً. يرجى مراجعة المتجر.',style:TextStyle(color:Color(0xFFB8C6E2)))),
+      ...packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).map((p) => panel(ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(p['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),
         subtitle: Text((p['description'] ?? p['amount_label'] ?? '').toString(),style:const TextStyle(color:Color(0xFFB8C6E2))),
@@ -125,7 +136,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       ))),
       const SizedBox(height:8),
       const Text('يتم تنفيذ الشحن يدوياً بعد تأكيد التحويل البنكي وإرسال الإيصال.',textAlign:TextAlign.center,style:TextStyle(color:Color(0xFFB8C6E2))),
-    ]),
+    ])),
   );
 
   String statusText(String s) => const {
@@ -138,8 +149,10 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     final user = db.auth.currentUser;
     if (user == null || service == null) { message('سجّل الدخول أولاً.'); return; }
     final data = <String,String>{};
+    if (service!['slug'] == 'shahid-vip') data['account_type'] = selectedShahidType;
     for (final item in (service!['customer_fields'] as List? ?? [])) {
       final f = Map<String,dynamic>.from(item as Map);
+      if (f['visible_when'] != null && f['visible_when'] != selectedShahidType) continue;
       final key = f['key'].toString(), value = fields[key]?.text.trim() ?? '';
       if (f['required'] == true && value.isEmpty) { message('يرجى إدخال ' + f['label'].toString()); return; }
       if (value.isNotEmpty) data[key] = value;
