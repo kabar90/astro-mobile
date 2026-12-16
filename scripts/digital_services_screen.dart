@@ -315,7 +315,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     value: const SystemUiOverlayStyle(statusBarColor: navy,statusBarIconBrightness: Brightness.light,systemNavigationBarColor: navy,systemNavigationBarIconBrightness: Brightness.light,systemNavigationBarDividerColor: navy,systemNavigationBarContrastEnforced: false),
     child: Scaffold(
     backgroundColor: navy,
-    appBar: AppBar(title: const Text('الخدمات الرقمية'),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
+    appBar: AppBar(title: const Text('الخدمات الرقمية'),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0,actions:[IconButton(tooltip:'طلباتي الرقمية',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_) => _myOrdersPage())),icon:const Icon(Icons.receipt_long_rounded))]),
     body: loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
       onRefresh: load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
