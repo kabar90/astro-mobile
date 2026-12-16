@@ -1,22 +1,6 @@
 name: ASTRO MOBILE - Fresh Google Play release from main source
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/build-play-release-from-main-source.yml"
-      - "scripts/patch_digital_services.py"
-      - "scripts/digital_services_screen.dart"
-      - "scripts/patch_home_notification_button.py"
-      - "scripts/install_new_fcm_client.py"
-      - "scripts/patch_forced_app_update.py"
-      - "scripts/patch_home_offers_uniform.py"
-      - "scripts/patch_home_bundle_original_prices.py"
-      - "scripts/patch_product_preorders.py"
-      - "scripts/patch_product_preorder_cart_guard.py"
-      - "scripts/patch_reservation_deposit_ui.py"
-      - "scripts/patch_reservation_deposit_at_booking.py"
   workflow_dispatch:
 
 permissions:
