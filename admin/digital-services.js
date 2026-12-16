@@ -50,12 +50,12 @@ function renderServices(){
    textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(s?.customer_fields||[{key:'player_id',label:'معرّف اللاعب',type:'text',required:true}],null,2)),
    input('رابط صورة الأيقونة','sImage',s?.image_url),
    input('اختر صورة الأيقونة من الاستوديو','sImageFile','','file'));
-  const imagePicker=$('sImageFile');
+  const imagePicker=f.querySelector('#sImageFile');
   imagePicker.accept='image/*';
   imagePicker.style.cssText='display:block;width:100%;padding:12px;border:1px dashed #087ebd;border-radius:10px;background:#f3f8ff;margin:8px 0';
   const uploadHint=node('small','اضغط لاختيار صورة من الاستوديو. الصيغ: PNG وJPG وWEBP، بحد أقصى 5 ميغابايت.');uploadHint.style.cssText='display:block;color:#52627a;margin:6px 0';
   const preview=node('img');preview.id='sImagePreview';preview.alt='معاينة أيقونة الخدمة';preview.style.cssText='display:block;width:104px;height:104px;object-fit:contain;border:1px solid #dce5ef;border-radius:20px;margin:10px 0;background:#f5f8fc;padding:5px';preview.src=s?.image_url||'';
-  imagePicker.addEventListener('change',()=>{const file=imagePicker.files?.[0];if(file)preview.src=URL.createObjectURL(file);});
+  imagePicker.addEventListener('change',()=>{const file=imagePicker.files?.[0];if(file){if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);preview.dataset.objectUrl=URL.createObjectURL(file);preview.src=preview.dataset.objectUrl;}});
   f.append(uploadHint,preview,btn('رفع صورة الأيقونة',uploadServiceIcon),input('ترتيب العرض','sSort',s?.sort_order??0,'number'));
   const active=node('input');active.type='checkbox';active.id='sActive';active.checked=s?.is_active??true;
   const label=node('label',' الخدمة مفعّلة');label.prepend(active);f.append(label);
