@@ -264,12 +264,29 @@ $("saveInquiryReply")?.addEventListener("click",async()=>{
       order_id:x.order_id||null,
       expires_at:x.selected===true?null:(x.expires_at||expiry)
     }));
-    const payload={admin_reply:$("inquiryReplyText").value.trim(),status,recommended_product_ids:ids,admin_image_urls:pricedImages.map(x=>x.url),admin_image_items:pricedImages};
+    const replyText=$("inquiryReplyText").value.trim();
+    const shouldNotify=status==="answered" && !!replyText &&
+      (activeInquiry.status!=="answered" || (activeInquiry.admin_reply||"").trim()!==replyText);
+    const payload={admin_reply:replyText,status,recommended_product_ids:ids,admin_image_urls:pricedImages.map(x=>x.url),admin_image_items:pricedImages};
     const {error}=await sb.from("product_inquiries").update(payload).eq("id",activeInquiry.id);
     if(error)throw error;
     $("inquiryImageFiles").value="";
     $("inquiryImageMsg").textContent="تم حفظ الصور والرد بنجاح.";
     message("تم حفظ الرد والصور وتحديث حالة الاستفسار.");
+    if(shouldNotify){
+      const {data:pushResult,error:pushError}=await sb.functions.invoke("astro-fcm-send",{
+        body:{action:"send_product_inquiry_reply",inquiry_id:activeInquiry.id}
+      });
+      if(pushError) {
+        message("تم حفظ الرد، لكن تعذر إرسال الإشعار: "+pushError.message,true);
+      } else if(pushResult?.push_sent>0) {
+        message("تم حفظ الرد وإرسال إشعار إلى "+pushResult.push_sent+" جهاز للعميل.");
+      } else if(pushResult?.inbox_saved) {
+        message("تم حفظ الرد. لا يوجد جهاز مسجل لاستقبال الإشعار الفوري؛ حُفظ التنبيه داخل التطبيق.");
+      } else {
+        message("تم حفظ الرد، لكن لم ينجح إرسال الإشعار. "+(pushResult?.error||"تحقق من سجل الإرسال."),true);
+      }
+    }
     await loadInquiries();
   }catch(e){message("تعذر حفظ الرد: "+e.message,true);}
   finally{button.disabled=false;}
