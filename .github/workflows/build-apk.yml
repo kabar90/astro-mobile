@@ -85,6 +85,7 @@ jobs:
           grep -q "اختر الخدمة" astro_mobile/lib/screens/digital_services_screen.dart
           ! grep -q "اختر المجموعة" astro_mobile/lib/screens/digital_services_screen.dart
           grep -q "digital_services').select" astro_mobile/lib/screens/digital_services_screen.dart
+          ! grep -q "astroSurfaceAccent" astro_mobile/lib/screens/digital_services_screen.dart
           echo "Digital services screen installed; flat service list and category navigation verified."
 
       - name: Reduce catalogue REST response payload
