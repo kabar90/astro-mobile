@@ -1,0 +1,56 @@
+(() => {
+const $=id=>document.getElementById(id), email='ahmedkabar.ak@gmail.com';
+let groups=[],services=[],packages=[],orders=[],activeOrder=null,editGroup=null,editService=null,editPackage=null;
+const sb=()=>window.sb||window.supabaseClient;
+const say=(s,bad=false)=>{const n=$('dsMsg');if(n){n.textContent=s;n.style.color=bad?'#b42318':'#087eBD';}};
+const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+const btn=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
+const wrap=(title)=>{const d=node('div');d.style.cssText='border:1px solid #dce5ef;border-radius:12px;padding:14px;margin:12px 0;background:#fff';d.append(node('h3',title));return d;};
+const input=(label,id,value='',type='text')=>{const l=node('label',label),i=node('input');i.id=id;i.type=type;i.value=value??'';i.style.cssText='display:block;width:100%;padding:9px;box-sizing:border-box';l.style.display='block';l.append(i);return l;};
+const textarea=(label,id,value='')=>{const l=node('label',label),i=node('textarea');i.id=id;i.rows=3;i.value=value??'';i.style.cssText='display:block;width:100%;padding:9px;box-sizing:border-box';l.style.display='block';l.append(i);return l;};
+const select=(label,id,opts,value)=>{const l=node('label',label),s=node('select');s.id=id;s.style.cssText='display:block;width:100%;padding:9px';opts.forEach(o=>{const x=node('option',o.label);x.value=o.value;if(String(o.value)===String(value))x.selected=true;s.append(x);});l.style.display='block';l.append(s);return l;};
+async function admin(){const u=(await sb().auth.getUser()).data.user;if(!u||(u.email||'').toLowerCase()!==email)throw Error('غير مصرح');}
+function init(){
+ const nav=document.querySelector('#dash nav'),dash=$('dash');if(!nav||!dash||$('digitalServicesView'))return;
+ const b=nav.querySelector('[data-view="digitalServicesView"]')||node('button','الخدمات الرقمية');
+ if(!b.isConnected){b.dataset.view='digitalServicesView';nav.append(b);}
+ const v=node('section');v.id='digitalServicesView';v.className='card hide';
+ v.innerHTML='<h2>إدارة الخدمات الرقمية</h2><p>إدارة المجموعات والخدمات والباقات والأسعار وطلبات الشحن اليدوي.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dsReload">تحديث</button><button id="dsGroups">المجموعات</button><button id="dsServices">الخدمات</button><button id="dsPackages">الباقات والأسعار</button><button id="dsOrders">طلبات العملاء</button></div><p id="dsMsg" role="status"></p><div id="dsWork"></div>';
+ dash.append(v);b.onclick=()=>{dash.querySelectorAll(':scope > .card').forEach(x=>x.classList.add('hide'));v.classList.remove('hide');nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');load();};
+ $('dsReload').onclick=load;$('dsGroups').onclick=renderGroups;$('dsServices').onclick=renderServices;$('dsPackages').onclick=renderPackages;$('dsOrders').onclick=renderOrders;
+}
+async function load(){say('جارٍ التحميل...');try{await admin();const r=await Promise.all([sb().from('digital_service_groups').select('*').order('sort_order'),sb().from('digital_services').select('*').order('sort_order'),sb().from('digital_service_packages').select('*').order('sort_order'),sb().from('digital_service_orders').select('*').order('created_at',{ascending:false}).limit(250)]);for(const x of r)if(x.error)throw x.error;groups=r[0].data||[];services=r[1].data||[];packages=r[2].data||[];orders=r[3].data||[];say('تم تحميل البيانات.');renderOrders();}catch(e){say('تعذر التحميل: '+e.message,true);}}
+function renderGroups(){
+ const w=$('dsWork');w.replaceChildren();const f=wrap(editGroup?'تعديل مجموعة':'إضافة مجموعة');
+ f.append(input('اسم المجموعة','gName',editGroup?.name),input('المعرّف slug','gSlug',editGroup?.slug),input('الوصف','gDesc',editGroup?.description),input('الأيقونة','gIcon',editGroup?.icon||'apps'),input('ترتيب العرض','gSort',editGroup?.sort_order??0,'number'));
+ const c=node('input');c.type='checkbox';c.id='gActive';c.checked=editGroup?.is_active??true;const l=node('label',' مفعّلة');l.prepend(c);f.append(l);
+ f.append(btn('حفظ المجموعة',saveGroup),btn('إلغاء',()=>{editGroup=null;renderGroups();}));w.append(f);
+ const list=wrap('المجموعات الحالية');groups.forEach(g=>{const row=node('div',g.name+' · '+g.slug+' · '+(g.is_active?'مفعّلة':'متوقفة'));row.style.cssText='padding:10px;border-top:1px solid #eee';row.append(btn('تعديل',()=>{editGroup=g;renderGroups();}),btn(g.is_active?'إيقاف':'تفعيل',()=>toggle('digital_service_groups',g.id,!g.is_active)));list.append(row);});w.append(list);
+}
+async function saveGroup(){const p={name:$('gName').value.trim(),slug:$('gSlug').value.trim(),description:$('gDesc').value.trim()||null,icon:$('gIcon').value.trim()||'apps',sort_order:Number($('gSort').value)||0,is_active:$('gActive').checked,updated_at:new Date().toISOString()};if(!p.name||!p.slug)return say('أدخل الاسم والمعرّف.',true);const q=editGroup?sb().from('digital_service_groups').update(p).eq('id',editGroup.id):sb().from('digital_service_groups').insert(p);const {error}=await q;if(error)return say(error.message,true);editGroup=null;await load();renderGroups();}
+function renderServices(){
+ const w=$('dsWork');w.replaceChildren();const f=wrap(editService?'تعديل خدمة':'إضافة خدمة');
+ f.append(select('المجموعة','sGroup',groups.map(g=>({value:g.id,label:g.name})),editService?.group_id??groups[0]?.id),input('اسم الخدمة','sName',editService?.name),input('المعرّف slug','sSlug',editService?.slug),textarea('الوصف','sDesc',editService?.description),textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(editService?.customer_fields||[{key:'player_id',label:'معرّف اللاعب',type:'text',required:true}],null,2)),input('رابط الصورة','sImage',editService?.image_url),input('ترتيب العرض','sSort',editService?.sort_order??0,'number'));
+ const c=node('input');c.type='checkbox';c.id='sActive';c.checked=editService?.is_active??true;const l=node('label',' مفعّلة');l.prepend(c);f.append(l);
+ f.append(btn('حفظ الخدمة',saveService),btn('إلغاء',()=>{editService=null;renderServices();}));w.append(f);
+ const list=wrap('الخدمات');services.forEach(s=>{const row=node('div',s.name+' · '+(groups.find(g=>g.id===s.group_id)?.name||'')+' · '+(s.is_active?'مفعّلة':'متوقفة'));row.style.cssText='padding:10px;border-top:1px solid #eee';row.append(btn('تعديل',()=>{editService=s;renderServices();}),btn(s.is_active?'إيقاف':'تفعيل',()=>toggle('digital_services',s.id,!s.is_active)));list.append(row);});w.append(list);
+}
+async function saveService(){let fields;try{fields=JSON.parse($('sFields').value||'[]');if(!Array.isArray(fields))throw Error('يجب أن تكون قائمة');}catch(e){return say('حقول JSON غير صحيحة: '+e.message,true);}const p={group_id:Number($('sGroup').value),name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
+function renderPackages(){
+ const w=$('dsWork');w.replaceChildren();const f=wrap(editPackage?'تعديل باقة':'إضافة باقة');
+ f.append(select('الخدمة','pService',services.map(s=>({value:s.id,label:s.name})),editPackage?.service_id??services[0]?.id),input('اسم الباقة','pName',editPackage?.name),input('المدة أو الكمية','pAmount',editPackage?.amount_label),textarea('الوصف','pDesc',editPackage?.description),input('السعر بالدينار الليبي','pPrice',editPackage?.price??'','number'),input('ترتيب العرض','pSort',editPackage?.sort_order??0,'number'));
+ const c=node('input');c.type='checkbox';c.id='pActive';c.checked=editPackage?.is_active??true;const l=node('label',' مفعّلة');l.prepend(c);f.append(l);
+ f.append(btn('حفظ الباقة',savePackage),btn('إلغاء',()=>{editPackage=null;renderPackages();}));w.append(f);
+ const list=wrap('الباقات والأسعار');packages.forEach(p=>{const row=node('div',(services.find(s=>s.id===p.service_id)?.name||'')+' · '+p.name+' · '+Number(p.price).toFixed(2)+' د.ل');row.style.cssText='padding:10px;border-top:1px solid #eee';row.append(btn('تعديل',()=>{editPackage=p;renderPackages();}),btn(p.is_active?'إيقاف':'تفعيل',()=>toggle('digital_service_packages',p.id,!p.is_active)));list.append(row);});w.append(list);
+}
+async function savePackage(){const price=Number($('pPrice').value),p={service_id:Number($('pService').value),name:$('pName').value.trim(),amount_label:$('pAmount').value.trim()||null,description:$('pDesc').value.trim()||null,price,sort_order:Number($('pSort').value)||0,is_active:$('pActive').checked,updated_at:new Date().toISOString()};if(!p.service_id||!p.name||!Number.isFinite(price)||price<0)return say('أدخل اسم الباقة والسعر الصحيح.',true);const q=editPackage?sb().from('digital_service_packages').update(p).eq('id',editPackage.id):sb().from('digital_service_packages').insert(p);const {error}=await q;if(error)return say(error.message,true);editPackage=null;await load();renderPackages();}
+async function toggle(table,id,value){const {error}=await sb().from(table).update({is_active:value,updated_at:new Date().toISOString()}).eq('id',id);if(error)return say(error.message,true);await load();}
+function renderOrders(){
+ const w=$('dsWork');w.replaceChildren();const list=wrap('طلبات العملاء');
+ const labels={awaiting_payment:'بانتظار الدفع',payment_review:'مراجعة الإيصال',paid:'مدفوع',processing:'جارٍ التنفيذ',completed:'مكتمل',rejected:'مرفوض',cancelled:'ملغي'};
+ orders.forEach(o=>{const row=node('div');row.style.cssText='padding:12px;border-top:1px solid #eee';row.append(node('strong','#'+o.id+' · '+o.service_name_snapshot+' · '+o.package_name_snapshot),node('p',Number(o.total_price).toFixed(2)+' د.ل · '+(labels[o.status]||o.status)+' · الدفع: '+o.payment_status),btn('فتح الطلب',()=>openOrder(o)));list.append(row);});
+ if(!orders.length)list.append(node('p','لا توجد طلبات حتى الآن.'));w.append(list);
+}
+async function openOrder(o){activeOrder=o;activeOrder.receiptUrl=null;if(o.receipt_path){const r=await sb().storage.from('digital-service-receipts').createSignedUrl(o.receipt_path,3600);activeOrder.receiptUrl=r.data?.signedUrl||null;}renderOrders();const p=wrap('تفاصيل الطلب #'+o.id);p.append(node('p','بيانات العميل: '+JSON.stringify(o.customer_data||{})),node('p,'));}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
