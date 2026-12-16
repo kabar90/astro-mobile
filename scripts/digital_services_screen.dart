@@ -19,13 +19,28 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   String selectedShahidType = 'shahid_renewal';
   List<Map<String, dynamic>> services = [], packages = [], orders = [];
   Map<String, dynamic>? service, selectedPackage;
+  dynamic _ordersChannel;
   final Map<String, TextEditingController> fields = {};
   static const blue = Color(0xFF45C9F5), navy = Color(0xFF050B20), cardNavy = Color(0xFF101B3D), neonPurple = Color(0xFF8B4DCE), cyan = Color(0xFF35C8F2);
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() { super.initState(); load(); subscribeOrders(); }
   @override
-  void dispose() { for (final c in fields.values) { c.dispose(); } super.dispose(); }
+  void dispose() {
+    if (_ordersChannel != null) db.removeChannel(_ordersChannel);
+    for (final c in fields.values) { c.dispose(); }
+    super.dispose();
+  }
+  void subscribeOrders() {
+    final user = db.auth.currentUser;
+    if (user == null) return;
+    _ordersChannel = db.channel('astro-digital-orders-${user.id}')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all, schema: 'public', table: 'digital_service_orders',
+        filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: user.id),
+        callback: (payload) { loadOrders(); },
+      ).subscribe();
+  }
 
   Future<void> load() async {
     setState(() { loading = true; error = null; });
@@ -34,7 +49,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       final currentUser = db.auth.currentUser;
       final o = currentUser == null
           ? <Map<String,dynamic>>[]
-          : await db.from('digital_service_orders').select('id,service_name_snapshot,package_name_snapshot,total_price,status,payment_status,admin_note').order('created_at', ascending: false).limit(30);
+          : await db.from('digital_service_orders').select('id,service_name_snapshot,package_name_snapshot,total_price,status,payment_status,admin_note,fulfillment_reference,created_at,updated_at').order('created_at', ascending: false).limit(30);
       if (!mounted) return;
       setState(() {
         services = List<Map<String,dynamic>>.from(allServices);
@@ -158,6 +173,11 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     ])),
   ));
 
+  String paymentText(String s) => const {
+    'unpaid':'بانتظار التحويل','submitted':'الإيصال قيد المراجعة',
+    'confirmed':'تم تأكيد الدفع','rejected':'الإيصال مرفوض'
+  }[s] ?? s;
+
   String statusText(String s) => const {
     'awaiting_payment':'بانتظار الدفع','payment_review':'الإيصال قيد المراجعة',
     'paid':'تم تأكيد الدفع','processing':'جارٍ تنفيذ الشحن','completed':'مكتمل',
@@ -249,6 +269,39 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     } catch (e) { message('تعذر إرسال الإيصال: ' + e.toString()); }
   }
 
+  Widget _myOrdersPage() => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: const SystemUiOverlayStyle(statusBarColor: navy,statusBarIconBrightness: Brightness.light,systemNavigationBarColor: navy,systemNavigationBarIconBrightness: Brightness.light,systemNavigationBarContrastEnforced: false),
+    child: Scaffold(
+      backgroundColor: navy,
+      appBar: AppBar(title: const Text('طلباتي الرقمية'),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
+      body: RefreshIndicator(onRefresh: loadOrders,child: ListView(padding: const EdgeInsets.all(16),children: [
+        const Text('تابع حالة الدفع وتنفيذ كل طلب من هنا. يتم تحديث القائمة تلقائياً عند تغيير الحالة.',style:TextStyle(color:Color(0xFFB8C6E2))),
+        const SizedBox(height:12),
+        if(orders.isEmpty) panel(const Text('لا توجد طلبات رقمية حتى الآن.',style:TextStyle(color:Colors.white))),
+        ...orders.map((o) => panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('طلب رقم #${o['id']} · ${o['service_name_snapshot']}',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:17)),
+          const SizedBox(height:6),
+          Text(o['package_name_snapshot'].toString()+' · '+(o['total_price'] as num).toStringAsFixed(2)+' د.ل',style:const TextStyle(color:Color(0xFFB8C6E2))),
+          const Divider(color:Color(0xFF34436A)),
+          _orderInfo('حالة الطلب',statusText(o['status'].toString()),cyan),
+          _orderInfo('حالة الدفع',paymentText(o['payment_status'].toString()),const Color(0xFFB69AE8)),
+          if((o['admin_note']??'').toString().trim().isNotEmpty) _orderInfo('ملاحظة المتجر',o['admin_note'].toString(),Colors.white),
+          if((o['fulfillment_reference']??'').toString().trim().isNotEmpty) _orderInfo('مرجع التنفيذ',o['fulfillment_reference'].toString(),Colors.white),
+          if(o['status']=='awaiting_payment' && o['payment_status']=='unpaid')
+            Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>showPayment(o['id'] as int),icon:const Icon(Icons.receipt_long,color:cyan),label:const Text('عرض بيانات التحويل وإرسال الإيصال',style:TextStyle(color:cyan)))),
+        ]))),
+      ])),
+    ),
+  );
+
+  Widget _orderInfo(String label,String value,Color color) => Padding(
+    padding:const EdgeInsets.symmetric(vertical:4),
+    child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      SizedBox(width:105,child:Text(label,style:const TextStyle(color:Color(0xFF9AA9C8)))),
+      Expanded(child:Text(value,style:TextStyle(color:color,fontWeight:FontWeight.w700))),
+    ]),
+  );
+
   void message(String s) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s))); }
 
   Widget panel(Widget child) => Container(
@@ -294,16 +347,11 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
           },
         ),
         const SizedBox(height: 18),
-        const Text('طلباتي الرقمية',style: TextStyle(fontSize: 18,fontWeight: FontWeight.w900,color: Colors.white)),
-        if (orders.isEmpty) panel(const Text('لا توجد طلبات رقمية حتى الآن.',style: TextStyle(color: navy))),
-        ...orders.map((o) => panel(Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
-          Text('#' + o['id'].toString() + ' · ' + o['service_name_snapshot'].toString(),style: const TextStyle(fontWeight: FontWeight.w900,color:Colors.white)),
-          Text(o['package_name_snapshot'].toString() + ' · ' + (o['total_price'] as num).toStringAsFixed(2) + ' د.ل',style:const TextStyle(color:Color(0xFFB8C6E2))),
-          Text(statusText(o['status'].toString()),style: const TextStyle(color: blue,fontWeight: FontWeight.bold)),
-          if ((o['admin_note'] ?? '').toString().isNotEmpty) Text('ملاحظة المتجر: ' + o['admin_note'].toString(),style:const TextStyle(color:Color(0xFFB8C6E2))),
-          if (o['status']=='awaiting_payment' && o['payment_status']=='unpaid')
-            TextButton.icon(onPressed: () => showPayment(o['id'] as int),icon: const Icon(Icons.receipt_long),label: const Text('إرسال إيصال التحويل')),
-        ]))),
+        SizedBox(width:double.infinity,child:OutlinedButton.icon(
+          style:OutlinedButton.styleFrom(foregroundColor:cyan,side:const BorderSide(color:neonPurple),padding:const EdgeInsets.symmetric(vertical:14)),
+          onPressed:() => Navigator.push(context,MaterialPageRoute(builder:(_) => _myOrdersPage())),
+          icon:const Icon(Icons.receipt_long),label:Text('طلباتي الرقمية (${orders.length})',style:const TextStyle(fontWeight:FontWeight.w900)),
+        )),
       ]),
     ),
   ));
