@@ -14,8 +14,8 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   final picker = ImagePicker();
   bool loading = true, busy = false;
   String? error;
-  List<Map<String, dynamic>> groups = [], services = [], packages = [], orders = [];
-  Map<String, dynamic>? group, service;
+  List<Map<String, dynamic>> services = [], packages = [], orders = [];
+  Map<String, dynamic>? service;
   final Map<String, TextEditingController> fields = {};
   static const blue = Color(0xFF087EBD), navy = Color(0xFF17264F);
 
@@ -27,27 +27,18 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   Future<void> load() async {
     setState(() { loading = true; error = null; });
     try {
-      final g = await db.from('digital_service_groups').select('id,name,slug,description').eq('is_active', true).order('sort_order');
+      final allServices = await db.from('digital_services').select('id,name,slug,description,image_url,customer_fields').eq('is_active', true).order('sort_order');
       final currentUser = db.auth.currentUser;
       final o = currentUser == null
           ? <Map<String,dynamic>>[]
           : await db.from('digital_service_orders').select('id,service_name_snapshot,package_name_snapshot,total_price,status,payment_status,admin_note').order('created_at', ascending: false).limit(30);
       if (!mounted) return;
       setState(() {
-        groups = List<Map<String,dynamic>>.from(g);
+        services = List<Map<String,dynamic>>.from(allServices);
         orders = List<Map<String,dynamic>>.from(o);
-        group = groups.isEmpty ? null : groups.first;
         loading = false;
       });
-      await loadServices();
     } catch (e) { if (mounted) setState(() { loading = false; error = e.toString(); }); }
-  }
-
-  Future<void> loadServices() async {
-    if (group == null) return;
-    final rows = await db.from('digital_services').select('id,name,description,image_url,customer_fields').eq('group_id', group!['id']).eq('is_active', true).order('sort_order');
-    if (!mounted) return;
-    setState(() { services = List<Map<String,dynamic>>.from(rows); service = null; packages = []; });
   }
 
   Future<void> chooseService(Map<String,dynamic> s) async {
@@ -239,13 +230,6 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       onRefresh: load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
         if (error != null) panel(Text(error!,style: const TextStyle(color: Colors.red))),
-        const Text('اختر المجموعة',style: TextStyle(fontSize: 17,fontWeight: FontWeight.w900,color: navy)),
-        const SizedBox(height: 10),
-        Wrap(spacing: 10,runSpacing: 8,children: groups.map((g) => ChoiceChip(
-          label: Text(g['name'].toString(),style: const TextStyle(color: navy,fontWeight: FontWeight.w700)), selected: group?['id']==g['id'],
-          onSelected: (_) { setState(() { group=g; services=[]; }); loadServices(); },
-        )).toList()),
-        const SizedBox(height: 22),
         const Text('اختر الخدمة',style: TextStyle(fontSize: 19,fontWeight: FontWeight.w900,color: navy)),
         const SizedBox(height: 12),
         if (services.isEmpty) panel(const Text('لا توجد خدمات مفعّلة في هذه المجموعة حالياً.',style: TextStyle(color: navy))),
