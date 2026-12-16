@@ -1,6 +1,11 @@
 name: ASTRO MOBILE - Fresh Google Play release from main source
 
 on:
+  push:
+    paths:
+      - ".github/workflows/build-play-release-from-main-source.yml"
+      - "scripts/digital_services_screen.dart"
+      - "scripts/patch_digital_services.py"
   workflow_dispatch:
     inputs:
       build_aab:
