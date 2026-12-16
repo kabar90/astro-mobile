@@ -210,7 +210,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   }
 
   Future<void> loadOrders() async {
-    final rows = await db.from('digital_service_orders').select('id,service_name_snapshot,package_name_snapshot,total_price,status,payment_status,admin_note').order('created_at', ascending: false).limit(30);
+    final rows = await db.from('digital_service_orders').select('id,service_name_snapshot,package_name_snapshot,total_price,status,payment_status,admin_note,fulfillment_reference,created_at,updated_at').order('created_at', ascending: false).limit(30);
     if (mounted) setState(() => orders = List<Map<String,dynamic>>.from(rows));
   }
 
