@@ -48,11 +48,17 @@ function renderServices(){
   const f=wrap(s?'تعديل الخدمة':'إضافة خدمة جديدة');
   f.append(input('اسم الخدمة','sName',s?.name),input('المعرّف slug','sSlug',s?.slug),textarea('الوصف','sDesc',s?.description),
    textarea('حقول بيانات العميل JSON','sFields',JSON.stringify(s?.customer_fields||[{key:'player_id',label:'معرّف اللاعب',type:'text',required:true}],null,2)),
-   input('رابط صورة الأيقونة','sImage',s?.image_url),
-   input('اختر صورة الأيقونة من الاستوديو','sImageFile','','file'));
-  const imagePicker=f.querySelector('#sImageFile');
+   input('رابط صورة الأيقونة','sImage',s?.image_url));
+  const pickerLabel=node('label','اختر صورة الأيقونة من الاستوديو');
+  pickerLabel.style.cssText='display:block;margin:10px 0;padding:10px;border:1px dashed #087ebd;border-radius:10px;background:#f3f8ff';
+  const imagePicker=node('input');
+  imagePicker.id='sImageFile';
+  imagePicker.type='file';
   imagePicker.accept='image/*';
-  imagePicker.style.cssText='display:block;width:100%;padding:12px;border:1px dashed #087ebd;border-radius:10px;background:#f3f8ff;margin:8px 0';
+  imagePicker.setAttribute('accept','image/*');
+  imagePicker.style.cssText='display:block;width:100%;padding:12px;margin-top:6px';
+  pickerLabel.append(imagePicker);
+  f.append(pickerLabel);
   const uploadHint=node('small','اضغط لاختيار صورة من الاستوديو. الصيغ: PNG وJPG وWEBP، بحد أقصى 5 ميغابايت.');uploadHint.style.cssText='display:block;color:#52627a;margin:6px 0';
   const preview=node('img');preview.id='sImagePreview';preview.alt='معاينة أيقونة الخدمة';preview.style.cssText='display:block;width:104px;height:104px;object-fit:contain;border:1px solid #dce5ef;border-radius:20px;margin:10px 0;background:#f5f8fc;padding:5px';preview.src=s?.image_url||'';
   imagePicker.addEventListener('change',()=>{const file=imagePicker.files?.[0];if(file){if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);preview.dataset.objectUrl=URL.createObjectURL(file);preview.src=preview.dataset.objectUrl;}});
