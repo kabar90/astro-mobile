@@ -107,7 +107,10 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       const SizedBox(height: 12),
       Text(s['name'].toString(),textAlign: TextAlign.center,style: const TextStyle(fontSize: 23,fontWeight: FontWeight.w900,color: Colors.white)),
       if ((s['description'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top:8,bottom:18),child: Text(s['description'].toString(),textAlign: TextAlign.center,style: const TextStyle(color: Color(0xFFB8C6E2),fontSize:15))),
-      panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
+      if ((s['customer_fields'] as List? ?? []).any((raw) {
+        final f = Map<String,dynamic>.from(raw as Map);
+        return f['visible_when'] == null || f['visible_when'] == selectedShahidType;
+      })) panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
         const Text('البيانات المطلوبة',style: TextStyle(fontSize:18,fontWeight: FontWeight.w900,color: Colors.white)),
         const SizedBox(height:8),
         ...((s['customer_fields'] as List? ?? []).map((raw) {
@@ -117,6 +120,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
             controller: fields[key],
             keyboardType: f['type']=='email'?TextInputType.emailAddress:(f['type']=='phone'?TextInputType.phone:TextInputType.text),
             style: const TextStyle(color: Colors.white,fontSize:16),
+            obscureText: f['type']=='password',
             cursorColor: cyan,
             decoration: InputDecoration(labelText: f['label'].toString() + (f['required']==true?' *':''),labelStyle: const TextStyle(color: Color(0xFFB8C6E2)),hintStyle: const TextStyle(color: Color(0xFF8292B2)),filled:true,fillColor: const Color(0xFF101B3D),enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),borderSide: BorderSide(color: neonPurple.withOpacity(.8))),focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16),borderSide: const BorderSide(color: cyan,width:1.7))),
           ));
