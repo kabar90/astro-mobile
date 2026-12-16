@@ -282,3 +282,28 @@ revoke all on function public.validate_digital_service_order() from public,anon,
 grant select, insert, update, delete on table public.digital_service_groups to authenticated;
 grant select, insert, update, delete on table public.digital_services to authenticated;
 grant select, insert, update, delete on table public.digital_service_packages to authenticated;
+
+
+-- Digital service order lifecycle notifications and live customer updates.
+-- Clone the existing protected admin-order webhook so the configured secret is reused
+-- without copying it into a second location.
+do $$
+declare trigger_sql text;
+begin
+  select pg_get_triggerdef(oid) into trigger_sql
+  from pg_trigger where tgrelid='public.orders'::regclass
+    and tgname='astro_admin_new_order' and not tgisinternal;
+  if trigger_sql is null then
+    raise exception 'Existing admin order webhook trigger not found.';
+  end if;
+  trigger_sql := replace(trigger_sql,'astro_admin_new_order','astro_admin_new_digital_service_order');
+  trigger_sql := replace(trigger_sql,'ON public.orders','ON public.digital_service_orders');
+  execute trigger_sql;
+end $$;
+
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='digital_service_orders') then
+    alter publication supabase_realtime add table public.digital_service_orders;
+  end if;
+end $$;
