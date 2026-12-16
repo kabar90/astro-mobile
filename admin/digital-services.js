@@ -1,6 +1,6 @@
 (() => {
 const $=id=>document.getElementById(id), email='ahmedkabar.ak@gmail.com';
-let groups=[],services=[],packages=[],orders=[],activeOrder=null,editGroup=null,editService=null,editPackage=null,digitalOrdersChannel=null,digitalOrderIds=new Set();
+let groups=[],services=[],packages=[],orders=[],activeOrder=null,editGroup=null,editService=null,editPackage=null,digitalOrdersChannel=null,digitalOrderIds=new Set(),activeTab='orders';
 const sb=()=>window.sb||window.supabaseClient;
 const say=(s,bad=false)=>{const n=$('dsMsg');if(n){n.textContent=s;n.style.color=bad?'#b42318':'#087eBD';}};
 const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
@@ -15,9 +15,9 @@ function init(){
  const b=nav.querySelector('[data-view="digitalServicesView"]')||node('button','الخدمات الرقمية');
  if(!b.isConnected){b.dataset.view='digitalServicesView';nav.append(b);}
  const v=node('section');v.id='digitalServicesView';v.className='card hide';
- v.innerHTML='<h2>إدارة الخدمات الرقمية</h2><p>إدارة المجموعات والخدمات والباقات والأسعار وطلبات الشحن اليدوي.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="dsReload">تحديث</button><button id="dsServices">الخدمات</button><button id="dsPackages">الباقات والأسعار</button><button id="dsOrders">طلبات العملاء</button></div><p id="dsMsg" role="status"></p><div id="dsWork"></div>';
+ v.innerHTML='<h2>إدارة الخدمات الرقمية</h2><p>إدارة المجموعات والخدمات والباقات والأسعار وطلبات الشحن اليدوي.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="dsReload">تحديث</button><button type="button" id="dsServices">الخدمات</button><button type="button" id="dsPackages">الباقات والأسعار</button><button type="button" id="dsOrders">طلبات العملاء</button></div><p id="dsMsg" role="status"></p><div id="dsWork"></div>';
  dash.append(v);b.onclick=()=>{dash.querySelectorAll(':scope > .card').forEach(x=>x.classList.add('hide'));v.classList.remove('hide');nav.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');load();};
- $('dsReload').onclick=load;$('dsServices').onclick=renderServices;$('dsPackages').onclick=renderPackages;$('dsOrders').onclick=renderOrders;
+ $('dsReload').onclick=()=>load();$('dsServices').onclick=()=>{activeTab='services';renderServices();};$('dsPackages').onclick=()=>{activeTab='packages';renderPackages();};$('dsOrders').onclick=()=>{activeTab='orders';renderOrders();};
 }
 function subscribeDigitalServiceOrders(){
  if(digitalOrdersChannel)return;
@@ -32,7 +32,7 @@ function subscribeDigitalServiceOrders(){
   })
   .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')say('تنبيه: الاتصال الفوري بطلبات الخدمات الرقمية غير مستقر.',true);});
 }
-async function load(){say('جارٍ التحميل...');try{await admin();const r=await Promise.all([sb().from('digital_service_groups').select('*').order('sort_order'),sb().from('digital_services').select('*').order('sort_order'),sb().from('digital_service_packages').select('*').order('sort_order'),sb().from('digital_service_orders').select('*').order('created_at',{ascending:false}).limit(250)]);for(const x of r)if(x.error)throw x.error;groups=r[0].data||[];services=r[1].data||[];packages=r[2].data||[];orders=r[3].data||[];subscribeDigitalServiceOrders();say('تم تحميل البيانات.');renderOrders();}catch(e){say('تعذر التحميل: '+e.message,true);}}
+async function load(){say('جارٍ التحميل...');try{await admin();const r=await Promise.all([sb().from('digital_service_groups').select('*').order('sort_order'),sb().from('digital_services').select('*').order('sort_order'),sb().from('digital_service_packages').select('*').order('sort_order'),sb().from('digital_service_orders').select('*').order('created_at',{ascending:false}).limit(250)]);for(const x of r)if(x.error)throw x.error;groups=r[0].data||[];services=r[1].data||[];packages=r[2].data||[];orders=r[3].data||[];subscribeDigitalServiceOrders();say('تم تحميل البيانات.');if(activeTab==='services')renderServices();else if(activeTab==='packages')renderPackages();else if(activeTab==='groups')renderGroups();else renderOrders();}catch(e){say('تعذر التحميل: '+e.message,true);}}
 function renderGroups(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editGroup?'تعديل مجموعة':'إضافة مجموعة');
  f.append(input('اسم المجموعة','gName',editGroup?.name),input('المعرّف slug','gSlug',editGroup?.slug),input('الوصف','gDesc',editGroup?.description),input('الأيقونة','gIcon',editGroup?.icon||'apps'),input('ترتيب العرض','gSort',editGroup?.sort_order??0,'number'));
