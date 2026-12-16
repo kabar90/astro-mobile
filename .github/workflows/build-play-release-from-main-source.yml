@@ -2,6 +2,12 @@ name: ASTRO MOBILE - Fresh Google Play release from main source
 
 on:
   workflow_dispatch:
+    inputs:
+      build_aab:
+        description: "Build the Google Play AAB (leave unchecked for APK testing only)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -657,12 +663,13 @@ jobs:
           set -e
           cp scripts/digital_services_screen.dart astro_mobile/lib/screens/digital_services_screen.dart
           ! grep -q "astroSurface" astro_mobile/lib/screens/digital_services_screen.dart
-          grep -q "static const blue = Color(0xFF087EBD)" astro_mobile/lib/screens/digital_services_screen.dart
+          grep -q "static const blue = Color(0xFF45C9F5)" astro_mobile/lib/screens/digital_services_screen.dart
           grep -q "اختر الخدمة" astro_mobile/lib/screens/digital_services_screen.dart
           ! grep -q "اختر المجموعة" astro_mobile/lib/screens/digital_services_screen.dart
           echo "Final digital services source verified before Gradle."
 
       - name: Build release Android App Bundle with Gradle diagnostics
+        if: ${{ inputs.build_aab }}
         working-directory: astro_mobile
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
@@ -678,6 +685,7 @@ jobs:
           ./gradlew :app:signReleaseBundle --stacktrace --info --no-daemon
 
       - name: Verify bundle signature and certificate
+        if: ${{ inputs.build_aab }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
@@ -749,6 +757,7 @@ jobs:
           retention-days: 14
 
       - name: Upload fresh Google Play AAB
+        if: ${{ inputs.build_aab }}
         uses: actions/upload-artifact@v4
         with:
           name: ASTRO-MOBILE-FRESH-GOOGLE-PLAY-AAB
