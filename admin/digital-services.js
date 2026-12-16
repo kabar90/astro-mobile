@@ -139,7 +139,11 @@ async function saveOrder(){
  if(error)return say('تعذر حفظ الطلب: '+error.message,true);
  let notificationMessage='تم حفظ تحديث الطلب.';
  try{
-  const push=await sb().functions.invoke('astro-fcm-send',{body:{action:'send_digital_service_status',order_id:orderId}});
+  const push=await sb().functions.invoke('astro-fcm-send',{body:{
+   action:'send_digital_service_status',order_id:orderId,user_id:activeOrder.user_id,
+   service_name:activeOrder.service_name_snapshot,package_name:activeOrder.package_name_snapshot,
+   status,payment_status:payment,admin_note:patch.admin_note
+  }});
   if(push.error)throw push.error;
   if(push.data?.inbox_saved) notificationMessage += push.data.push_sent>0?' وتم إرسال إشعار للعميل.':' وتم حفظ تنبيه داخل التطبيق (لا يوجد جهاز مسجل للإشعارات).';
   else notificationMessage += ' لكن لم يؤكد نظام الإشعارات الحفظ.';
