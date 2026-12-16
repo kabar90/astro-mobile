@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // ASTRO DIGITAL SERVICES: manually fulfilled subscriptions and game top-ups.
+// Theme constants are local to this screen (blue/navy); avoid undefined app theme getters.
 class DigitalServicesScreen extends StatefulWidget {
   const DigitalServicesScreen({super.key});
   @override
