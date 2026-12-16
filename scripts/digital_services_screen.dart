@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+// ASTRO DIGITAL SERVICES: manually fulfilled subscriptions and game top-ups.
 class DigitalServicesScreen extends StatefulWidget {
   const DigitalServicesScreen({super.key});
   @override
