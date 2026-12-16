@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -17,7 +18,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   String? error;
   String selectedShahidType = 'shahid_renewal';
   List<Map<String, dynamic>> services = [], packages = [], orders = [];
-  Map<String, dynamic>? service;
+  Map<String, dynamic>? service, selectedPackage;
   final Map<String, TextEditingController> fields = {};
   static const blue = Color(0xFF45C9F5), navy = Color(0xFF050B20), cardNavy = Color(0xFF101B3D), neonPurple = Color(0xFF8B4DCE), cyan = Color(0xFF35C8F2);
 
@@ -51,7 +52,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       final f = Map<String,dynamic>.from(item as Map);
       fields[f['key'].toString()] = TextEditingController();
     }
-    setState(() { service = s; selectedShahidType = 'shahid_renewal'; busy = true; packages = []; });
+    setState(() { service = s; selectedPackage = null; selectedShahidType = 'shahid_renewal'; busy = true; packages = []; });
     try {
       final rows = await db.from('digital_service_packages').select('id,name,description,amount_label,price,option_key').eq('service_id', s['id']).eq('is_active', true).order('sort_order');
       if (!mounted) return;
@@ -90,16 +91,18 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     child: Icon(serviceIcon(s),size: 42,color: serviceColor(s)),
   );
 
-  Widget _serviceDetailsPage(Map<String,dynamic> s) => Scaffold(
+  Widget _serviceDetailsPage(Map<String,dynamic> s) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: const SystemUiOverlayStyle(statusBarColor: navy,statusBarIconBrightness: Brightness.light,systemNavigationBarColor: navy,systemNavigationBarIconBrightness: Brightness.light,systemNavigationBarDividerColor: navy),
+    child: Scaffold(
     backgroundColor: navy,
     appBar: AppBar(title: Text(s['name'].toString()),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
-    body: StatefulBuilder(builder: (context, refreshDetails) => ListView(padding: const EdgeInsets.all(18),children: [
+    body: StatefulBuilder(builder: (context, refreshDetails) => ListView(padding: const EdgeInsets.fromLTRB(18,18,18,36),children: [
       if (s['slug'] == 'shahid-vip') ...[
         const Text('نوع الاشتراك',style: TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),
         const SizedBox(height:10),
         panel(Column(children:[
-          RadioListTile<String>(value:'shahid_renewal',groupValue:selectedShahidType,activeColor:cyan,title:const Text('تجديد حساب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('أدخل البريد الإلكتروني وكلمة المرور للحساب الحالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>selectedShahidType=v);}),
-          RadioListTile<String>(value:'shahid_new',groupValue:selectedShahidType,activeColor:cyan,title:const Text('اشتراك حساب جديد',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('اشتراك جديد دون بيانات حساب حالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>selectedShahidType=v);}),
+          RadioListTile<String>(value:'shahid_renewal',groupValue:selectedShahidType,activeColor:cyan,title:const Text('تجديد حساب',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('أدخل البريد الإلكتروني وكلمة المرور للحساب الحالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>{selectedShahidType=v;selectedPackage=null;});}),
+          RadioListTile<String>(value:'shahid_new',groupValue:selectedShahidType,activeColor:cyan,title:const Text('اشتراك حساب جديد',style:TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),subtitle:const Text('اشتراك جديد دون بيانات حساب حالي',style:TextStyle(color:Color(0xFFB8C6E2))),onChanged:(v){if(v!=null)refreshDetails(()=>{selectedShahidType=v;selectedPackage=null;});}),
         ])),
         const SizedBox(height:16),
       ],
@@ -131,17 +134,29 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       const SizedBox(height:8),
       if (busy) const Center(child:CircularProgressIndicator()),
       if (!busy && packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).isEmpty) panel(const Text('لا توجد باقات مفعّلة لهذا النوع حالياً. يرجى مراجعة المتجر.',style:TextStyle(color:Color(0xFFB8C6E2)))),
-      ...packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).map((p) => panel(ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(p['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),
-        subtitle: Text((p['description'] ?? p['amount_label'] ?? '').toString(),style:const TextStyle(color:Color(0xFFB8C6E2))),
-        trailing: Text((p['price'] as num).toStringAsFixed(2)+' د.ل',style:const TextStyle(color:cyan,fontWeight:FontWeight.w900,fontSize:16)),
-        onTap: busy ? null : () => createOrder(p),
-      ))),
+      ...packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).map((p) => panel(
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(selectedPackage?['id'] == p['id'] ? Icons.radio_button_checked : Icons.radio_button_off,color: selectedPackage?['id'] == p['id'] ? cyan : const Color(0xFFB8C6E2)),
+          title: Text(p['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),
+          subtitle: Text((p['description'] ?? p['amount_label'] ?? '').toString(),style:const TextStyle(color:Color(0xFFB8C6E2))),
+          trailing: Text((p['price'] as num).toStringAsFixed(2)+' د.ل',style:const TextStyle(color:cyan,fontWeight:FontWeight.w900,fontSize:16)),
+          onTap: busy ? null : () => refreshDetails(() => selectedPackage = p),
+        ),
+      )),
+      if (selectedPackage != null) ...[
+        const SizedBox(height:12),
+        SizedBox(width:double.infinity,child:FilledButton.icon(
+          style:FilledButton.styleFrom(backgroundColor:cyan,foregroundColor:navy,padding:const EdgeInsets.symmetric(vertical:16),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16))),
+          onPressed:busy ? null : () => createOrder(selectedPackage!),
+          icon:const Icon(Icons.account_balance_wallet_outlined),
+          label:const Text('متابعة إلى الدفع وإرسال الطلب',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+        )),
+      ],
       const SizedBox(height:8),
       const Text('يتم تنفيذ الشحن يدوياً بعد تأكيد التحويل البنكي وإرسال الإيصال.',textAlign:TextAlign.center,style:TextStyle(color:Color(0xFFB8C6E2))),
     ])),
-  );
+  ));
 
   String statusText(String s) => const {
     'awaiting_payment':'بانتظار الدفع','payment_review':'الإيصال قيد المراجعة',
@@ -243,7 +258,9 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: const SystemUiOverlayStyle(statusBarColor: navy,statusBarIconBrightness: Brightness.light,systemNavigationBarColor: navy,systemNavigationBarIconBrightness: Brightness.light,systemNavigationBarDividerColor: navy),
+    child: Scaffold(
     backgroundColor: navy,
     appBar: AppBar(title: const Text('الخدمات الرقمية'),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
     body: loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
@@ -289,5 +306,5 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
         ]))),
       ]),
     ),
-  );
+  ));
 }
