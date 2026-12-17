@@ -69,7 +69,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     }
     setState(() { service = s; selectedPackage = null; selectedShahidType = 'shahid_renewal'; busy = true; packages = []; });
     try {
-      final rows = await db.from('digital_service_packages').select('id,name,description,amount_label,price,option_key').eq('service_id', s['id']).eq('is_active', true).order('sort_order');
+      final rows = await db.from('digital_service_packages').select('id,name,description,amount_label,price,option_key,availability_status').eq('service_id', s['id']).eq('is_active', true).order('sort_order');
       if (!mounted) return;
       setState(() { packages = List<Map<String,dynamic>>.from(rows); busy = false; });
       await Navigator.push(context, MaterialPageRoute(builder: (_) => _serviceDetailsPage(s)));
@@ -149,16 +149,22 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       const SizedBox(height:8),
       if (busy) const Center(child:CircularProgressIndicator()),
       if (!busy && packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).isEmpty) panel(const Text('لا توجد باقات مفعّلة لهذا النوع حالياً. يرجى مراجعة المتجر.',style:TextStyle(color:Color(0xFFB8C6E2)))),
-      ...packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).map((p) => panel(
-        ListTile(
+      ...packages.where((p) => s['slug'] != 'shahid-vip' || p['option_key'] == selectedShahidType).map((p) {
+        final comingSoon = p['availability_status'] == 'coming_soon';
+        return panel(ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(selectedPackage?['id'] == p['id'] ? Icons.radio_button_checked : Icons.radio_button_off,color: selectedPackage?['id'] == p['id'] ? cyan : const Color(0xFFB8C6E2)),
+          leading: Icon(comingSoon ? Icons.schedule_rounded : (selectedPackage?['id'] == p['id'] ? Icons.radio_button_checked : Icons.radio_button_off),color: comingSoon ? const Color(0xFFFFC46B) : (selectedPackage?['id'] == p['id'] ? cyan : const Color(0xFFB8C6E2))),
           title: Text(p['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white)),
           subtitle: Text((p['description'] ?? p['amount_label'] ?? '').toString(),style:const TextStyle(color:Color(0xFFB8C6E2))),
-          trailing: Text((p['price'] as num).toStringAsFixed(2)+' د.ل',style:const TextStyle(color:cyan,fontWeight:FontWeight.w900,fontSize:16)),
-          onTap: busy ? null : () => refreshDetails(() => selectedPackage = p),
-        ),
-      )),
+          trailing: comingSoon
+              ? const Text('قريباً',style:TextStyle(color:Color(0xFFFFC46B),fontWeight:FontWeight.w900,fontSize:15))
+              : Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[
+                  Text((p['price'] as num).toStringAsFixed(2)+' د.ل',style:const TextStyle(color:cyan,fontWeight:FontWeight.w900,fontSize:15)),
+                  const Text('متوفر',style:TextStyle(color:Color(0xFF65D69A),fontWeight:FontWeight.bold,fontSize:11)),
+                ]),
+          onTap: (busy || comingSoon) ? null : () => refreshDetails(() => selectedPackage = p),
+        ));
+      }),
       if (selectedPackage != null) ...[
         const SizedBox(height:12),
         SizedBox(width:double.infinity,child:FilledButton.icon(
