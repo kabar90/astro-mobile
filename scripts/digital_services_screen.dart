@@ -305,7 +305,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     padding:const EdgeInsets.symmetric(vertical:4),
     child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
       SizedBox(width:105,child:Text(label,style:const TextStyle(color:Color(0xFF9AA9C8)))),
-      Expanded(child:Text(value,style:TextStyle(color:color,fontWeight:FontWeight.w700))),
+      Expanded(child:SelectableText(value,style:TextStyle(color:color,fontWeight:FontWeight.w700))),
     ]),
   );
 
