@@ -595,7 +595,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'          from pathlib import Path
+          python3 - <<'PY'
+          from pathlib import Path
 
           app = next((p for p in (Path("astro_mobile/android/app/build.gradle.kts"), Path("astro_mobile/android/app/build.gradle")) if p.exists()), None)
           if app is None:
