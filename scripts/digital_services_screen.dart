@@ -45,7 +45,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
   Future<void> load() async {
     setState(() { loading = true; error = null; });
     try {
-      final allServices = await db.from('digital_services').select('id,name,slug,description,image_url,customer_fields').eq('is_active', true).order('sort_order');
+      final allServices = await db.from('digital_services').select('id,name,slug,description,image_url,customer_fields,customer_input_mode').eq('is_active', true).order('sort_order');
       final currentUser = db.auth.currentUser;
       final o = currentUser == null
           ? <Map<String,dynamic>>[]
@@ -112,7 +112,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
     backgroundColor: navy,
     appBar: AppBar(title: Text(s['name'].toString()),backgroundColor: navy,foregroundColor: Colors.white,elevation: 0),
     body: StatefulBuilder(builder: (context, refreshDetails) => ListView(padding: const EdgeInsets.fromLTRB(18,18,18,36),children: [
-      if (s['slug'] == 'shahid-vip') ...[
+      if (s['customer_input_mode'] != 'code_only' && s['slug'] == 'shahid-vip') ...[
         const Text('نوع الاشتراك',style: TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:Colors.white)),
         const SizedBox(height:10),
         panel(Column(children:[
@@ -125,7 +125,8 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       const SizedBox(height: 12),
       Text(s['name'].toString(),textAlign: TextAlign.center,style: const TextStyle(fontSize: 23,fontWeight: FontWeight.w900,color: Colors.white)),
       if ((s['description'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top:8,bottom:18),child: Text(s['description'].toString(),textAlign: TextAlign.center,style: const TextStyle(color: Color(0xFFB8C6E2),fontSize:15))),
-      if ((s['customer_fields'] as List? ?? []).any((raw) {
+      if (s['customer_input_mode'] == 'code_only') panel(const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.confirmation_number_outlined,color:cyan),SizedBox(width:8),Expanded(child:Text('هذه الخدمة لا تحتاج أي بيانات من العميل. بعد تأكيد الدفع سنرسل لك كود التعبئة.',style:TextStyle(color:Color(0xFFB8C6E2),fontWeight:FontWeight.w700)))])),
+      if (s['customer_input_mode'] != 'code_only' && (s['customer_fields'] as List? ?? []).any((raw) {
         final f = Map<String,dynamic>.from(raw as Map);
         return f['visible_when'] == null || f['visible_when'] == selectedShahidType;
       })) panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
