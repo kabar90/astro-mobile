@@ -262,7 +262,7 @@ Deno.serve(async (req: Request) => {
       const orderId = Number(body.order_id);
       if (!Number.isSafeInteger(orderId) || orderId <= 0) return response({ error: "Invalid order_id" }, 400);
       const { data: order, error: orderError } = await admin.from("digital_service_orders")
-        .select("id,user_id,service_name_snapshot,package_name_snapshot,status,payment_status,admin_note")
+        .select("id,user_id,service_name_snapshot,package_name_snapshot,status,payment_status,service_kind_snapshot,customer_data")
         .eq("id", orderId).single();
       if (orderError || !order?.user_id) return response({ error: "Digital service customer not found" }, 404);
       const statusLabels: Record<string,string> = {
@@ -274,11 +274,18 @@ Deno.serve(async (req: Request) => {
         unpaid: "غير مدفوع", submitted: "الإيصال مرسل للمراجعة",
         confirmed: "تم تأكيد الدفع", rejected: "الإيصال مرفوض"
       };
+      const kind = order.service_kind_snapshot || "game";
+      const newSubscription = kind === "subscription" && order.customer_data?.account_type === "shahid_new";
+      let completionMessage = "اكتمل طلبك الرقمي.";
+      if (kind === "game") completionMessage = "تم شحن حسابك بنجاح.";
+      else if (kind === "subscription") completionMessage = newSubscription ? "تم تجهيز حساب اشتراكك الجديد. افتح تفاصيل الطلب داخل التطبيق لاستلام بيانات الحساب." : "تم تجديد اشتراكك بنجاح.";
+      else if (kind === "card") completionMessage = "تم تجهيز كرتك. افتح تفاصيل الطلب داخل التطبيق لاستلام رقم الكرت.";
       const title = "تحديث طلبك الرقمي";
-      const messageBody = "طلبك رقم " + order.id + " (" + order.service_name_snapshot + "): " +
-        (statusLabels[order.status] || order.status) + ". حالة الدفع: " +
-        (paymentLabels[order.payment_status] || order.payment_status) +
-        (order.admin_note ? ". ملاحظة المتجر: " + order.admin_note : "");
+      const messageBody = order.status === "completed" && order.payment_status === "confirmed"
+        ? "طلبك رقم " + order.id + ": " + completionMessage
+        : "طلبك رقم " + order.id + " (" + order.service_name_snapshot + "): " +
+          (statusLabels[order.status] || order.status) + ". حالة الدفع: " +
+          (paymentLabels[order.payment_status] || order.payment_status);
       const { data: inbox, error: inboxError } = await admin.from("astro_notifications").insert({
         user_id: order.user_id, title, body: messageBody, notification_type: "order_status",
         data: { type: "digital_service_order_status", digital_service_order_id: String(order.id),
