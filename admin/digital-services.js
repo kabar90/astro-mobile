@@ -49,7 +49,8 @@ function renderServices(){
   const defaultFields=s?.customer_fields||[];
   f.append(input('اسم الخدمة','sName',s?.name),input('المعرّف slug','sSlug',s?.slug),textarea('الوصف','sDesc',s?.description),
    select('مجموعة الخدمة','sGroup',groups.map(g=>({value:g.id,label:g.name})),s?.group_id??groups.find(g=>g.slug==='game-topups')?.id??groups[0]?.id),
-   select('طريقة طلب العميل','sInputMode',[{value:'fields',label:'يتطلب بيانات العميل (معرّف / بريد / كلمة مرور...)'},{value:'code_only',label:'كود تعبئة فقط – لا تطلب بيانات من العميل'}],s?.customer_input_mode??'fields'));
+   select('نوع الخدمة','sKind',[{value:'game',label:'لعبة – معرّف اللاعب والاسم'},{value:'subscription',label:'اشتراك – تجديد أو حساب جديد'},{value:'card',label:'كرت – إرسال رقم الكرت'}],s?.service_kind??'game'),
+   select('طريقة طلب العميل','sInputMode',[{value:'fields',label:'حسب الحقول المحددة أدناه'},{value:'code_only',label:'لا تطلب أي بيانات من العميل'}],s?.customer_input_mode??'fields'));
   const fieldsBox=wrap('حقول بيانات العميل التي ستظهر عند الطلب');
   fieldsBox.id='sCustomerFields';
   fieldsBox.append(node('p','تحكم في البيانات المطلوبة لكل خدمة: معرّف اللاعب، الاسم داخل اللعبة، البريد الإلكتروني، كلمة المرور أو أي حقل آخر.'));
@@ -144,7 +145,7 @@ function readCustomerFields(){
  if(new Set(fields.map(x=>x.key)).size!==fields.length)throw Error('لا يمكن تكرار اسم الحقل الداخلي.');
  return fields;
 }
-async function saveService(){let fields;try{fields=readCustomerFields();}catch(e){return say(e.message,true);}const groupId=Number($('sGroup').value);const p={group_id:groupId,name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,customer_input_mode:$('sInputMode').value,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
+async function saveService(){let fields;try{fields=readCustomerFields();}catch(e){return say(e.message,true);}const groupId=Number($('sGroup').value);const p={group_id:groupId,name:$('sName').value.trim(),slug:$('sSlug').value.trim(),description:$('sDesc').value.trim()||null,customer_fields:fields,service_kind:$('sKind').value,customer_input_mode:$('sInputMode').value,image_url:$('sImage').value.trim()||null,sort_order:Number($('sSort').value)||0,is_active:$('sActive').checked,fulfillment_type:'manual',updated_at:new Date().toISOString()};if(!p.group_id||!p.name||!p.slug)return say('أكمل البيانات المطلوبة.',true);const q=editService?.id?sb().from('digital_services').update(p).eq('id',editService.id):sb().from('digital_services').insert(p);const {error}=await q;if(error)return say(error.message,true);editService=null;await load();renderServices();}
 function renderPackages(){
  const w=$('dsWork');w.replaceChildren();const f=wrap(editPackage?'تعديل باقة':'إضافة باقة');
  f.append(select('الخدمة','pService',services.map(s=>({value:s.id,label:s.name})),editPackage?.service_id??services[0]?.id),
@@ -172,14 +173,29 @@ async function openOrder(o){
  if(activeOrder.receiptUrl){const a=node('a','فتح إيصال التحويل');a.href=activeOrder.receiptUrl;a.target='_blank';a.rel='noopener';p.append(a);}else p.append(node('p','لا يوجد إيصال مرفق.'));
  p.append(select('حالة الطلب','oStatus',[['awaiting_payment','بانتظار الدفع'],['payment_review','مراجعة الإيصال'],['paid','مدفوع'],['processing','جارٍ التنفيذ'],['completed','مكتمل'],['rejected','مرفوض'],['cancelled','ملغي']].map(x=>({value:x[0],label:x[1]})),o.status));
  p.append(select('حالة الدفع','oPayment',[['unpaid','غير مدفوع'],['submitted','الإيصال مرسل'],['confirmed','مؤكد'],['rejected','مرفوض']].map(x=>({value:x[0],label:x[1]})),o.payment_status));
- p.append(textarea('ملاحظة للعميل','oNote',o.admin_note||''),input('مرجع تنفيذ الشحن','oRef',o.fulfillment_reference||''));
+ const kind=o.service_kind_snapshot||'game';
+ const isNewSubscription=kind==='subscription'&&o.customer_data?.account_type==='shahid_new';
+ const noteLabel=isNewSubscription?'بيانات الحساب الجديد للعميل (تظهر داخل تفاصيل الطلب فقط)':'ملاحظة للعميل';
+ const refLabel=kind==='card'?'رقم كرت التعبئة المرسل للعميل':'مرجع التنفيذ (اختياري)';
+ p.append(textarea(noteLabel,'oNote',o.admin_note||''),input(refLabel,'oRef',o.fulfillment_reference||''));
+ if(kind==='card')p.append(node('small','أدخل رقم الكرت بعد تأكيد الدفع. لن يكتمل الطلب دون إدخال الرقم.'));
+ if(isNewSubscription)p.append(node('small','أدخل بيانات الحساب الجديد هنا. لن تُرسل هذه البيانات ضمن إشعار الهاتف.'));
  p.append(btn('حفظ تحديث الطلب',saveOrder),btn('إغلاق التفاصيل',()=>{activeOrder=null;renderOrders();}));
  $('dsWork').append(p);
 }
 async function saveOrder(){
  const status=$('oStatus').value,payment=$('oPayment').value;
  if(['paid','processing','completed'].includes(status)&&payment!=='confirmed')return say('لا يمكن تنفيذ الطلب قبل تأكيد الدفع.',true);
- const patch={status,payment_status:payment,admin_note:$('oNote').value.trim()||null,fulfillment_reference:$('oRef').value.trim()||null,updated_at:new Date().toISOString()};
+ const kind=activeOrder.service_kind_snapshot||'game';
+ let adminNote=$('oNote').value.trim();
+ const fulfillmentReference=$('oRef').value.trim();
+ if(status==='completed'&&payment==='confirmed'){
+  if(kind==='card'&&!fulfillmentReference)return say('أدخل رقم الكرت قبل إكمال الطلب.',true);
+  if(kind==='subscription'&&activeOrder.customer_data?.account_type==='shahid_new'&&!adminNote)return say('أدخل بيانات الحساب الجديد في ملاحظات المتجر قبل إكمال الطلب.',true);
+  if(kind==='game'&&!adminNote)adminNote='تم شحن حسابك بنجاح.';
+  if(kind==='subscription'&&activeOrder.customer_data?.account_type!=='shahid_new'&&!adminNote)adminNote='تم تجديد اشتراكك بنجاح.';
+ }
+ const patch={status,payment_status:payment,admin_note:adminNote||null,fulfillment_reference:fulfillmentReference||null,updated_at:new Date().toISOString()};
  if(payment==='confirmed')patch.payment_confirmed_at=new Date().toISOString();
  if(status==='completed')patch.fulfilled_at=new Date().toISOString();
  const orderId=activeOrder.id;
