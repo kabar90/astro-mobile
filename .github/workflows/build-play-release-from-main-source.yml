@@ -198,7 +198,6 @@ jobs:
           grep -q "color: const Color(0xFF0B1B49)" astro_mobile/lib/screens/home_screen.dart
           grep -q "width: 112" astro_mobile/lib/screens/home_screen.dart
           echo "Every product in every active offer now uses the same horizontal dark card layout."
-
       - name: Apply ASTRO neon blue and purple visual identity
         run: |
           set -e
@@ -397,7 +396,6 @@ jobs:
           grep -q "backgroundColor: _background" astro_mobile/lib/screens/home_screen.dart
           grep -q "color: Colors.white" scripts/patch_home_notification_button.py
           echo "Notification bell, destination screen, and readable dark notification theme verified before build."
-
       - name: Inspect homepage header anchors for notification button
         run: |
           python3 - <<'PY'
@@ -597,8 +595,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
+          python3 - <<'PY'          from pathlib import Path
 
           app = next((p for p in (Path("astro_mobile/android/app/build.gradle.kts"), Path("astro_mobile/android/app/build.gradle")) if p.exists()), None)
           if app is None:
@@ -646,7 +643,7 @@ jobs:
           expected = (1, 2, 0, 3)
           if old_version != expected:
               raise SystemExit(f"Unexpected approved source version {old_version}; expected {expected}. Refusing to build.")
-          new = "version: 1.2.12+17"
+          new = "version: 1.2.13+18"
           p.write_text(s.replace(m.group(0), new, 1))
           print(f"Set verified Google Play release version: {m.group(0).strip()} -> {new}")
           PY
