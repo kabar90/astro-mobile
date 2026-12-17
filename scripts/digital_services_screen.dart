@@ -49,7 +49,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
       final currentUser = db.auth.currentUser;
       final o = currentUser == null
           ? <Map<String,dynamic>>[]
-          : await db.from('digital_service_orders').select('id,service_name_snapshot,package_name_snapshot,total_price,status,payment_status,admin_note,fulfillment_reference,created_at,updated_at').order('created_at', ascending: false).limit(30);
+          : await db.from('digital_service_orders').select('id,service_name_snapshot,package_name_snapshot,service_kind_snapshot,total_price,status,payment_status,admin_note,fulfillment_reference,created_at,updated_at').order('created_at', ascending: false).limit(30);
       if (!mounted) return;
       setState(() {
         services = List<Map<String,dynamic>>.from(allServices);
@@ -293,7 +293,7 @@ class _DigitalServicesScreenState extends State<DigitalServicesScreen> {
           _orderInfo('حالة الطلب',statusText(o['status'].toString()),cyan),
           _orderInfo('حالة الدفع',paymentText(o['payment_status'].toString()),const Color(0xFFB69AE8)),
           if((o['admin_note']??'').toString().trim().isNotEmpty) _orderInfo('ملاحظة المتجر',o['admin_note'].toString(),Colors.white),
-          if((o['fulfillment_reference']??'').toString().trim().isNotEmpty) _orderInfo('مرجع التنفيذ',o['fulfillment_reference'].toString(),Colors.white),
+          if((o['fulfillment_reference']??'').toString().trim().isNotEmpty) _orderInfo(o['service_kind_snapshot']=='card'?'رقم الكرت':'مرجع التنفيذ',o['fulfillment_reference'].toString(),Colors.white),
           if(o['status']=='awaiting_payment' && o['payment_status']=='unpaid')
             Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>showPayment(o['id'] as int),icon:const Icon(Icons.receipt_long,color:cyan),label:const Text('عرض بيانات التحويل وإرسال الإيصال',style:TextStyle(color:cyan)))),
         ]))),
