@@ -552,7 +552,7 @@ jobs:
           if mirror_url not in source:
               mirror = ('maven { url = uri("' + mirror_url + '") }' if root.suffix == ".kts" else "maven { url '" + mirror_url + "' }")
               if "mavenCentral()" not in source: raise SystemExit("Expected mavenCentral() repository declaration was not found")
-              source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()", 1); root.write_text(source)
+              source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()"); root.write_text(source)
           if mirror_url not in root.read_text(): raise SystemExit("Maven mirror was not added")
           print("Added Google-hosted Maven Central mirror before the standard Maven Central repository.")
           PY
@@ -623,8 +623,8 @@ jobs:
         run: |
           set -uo pipefail
           log_file="${RUNNER_TEMP}/astro-apk-build.log"
-          for attempt in 1 2 3; do
-            echo "APK build attempt ${attempt}/3"
+          for attempt in 1 2 3 4 5; do
+            echo "APK build attempt ${attempt}/5"
             if flutter build apk --release --no-pub 2>&1 | tee "${log_file}"; then
               echo "APK build succeeded on attempt ${attempt}."
               exit 0
@@ -633,13 +633,13 @@ jobs:
               echo "::error::APK build failed for a reason other than Maven HTTP 429. Stopping without wasting time on retries."
               exit 1
             fi
-            if [ "${attempt}" -lt 3 ]; then
-              wait_seconds=$((attempt * 30))
+            if [ "${attempt}" -lt 5 ]; then
+              wait_seconds=$((attempt * 60))
               echo "Maven HTTP 429 confirmed. Waiting ${wait_seconds}s before retry."
               sleep "${wait_seconds}"
             fi
           done
-          echo "::error::Maven HTTP 429 persisted after 3 attempts."
+          echo "::error::Maven HTTP 429 persisted after 5 attempts."
           exit 1
 
       - name: Upload APK
