@@ -5,6 +5,13 @@ if not account.is_file():
     raise SystemExit("Customer account screen is missing.")
 text = account.read_text(encoding="utf-8")
 
+image_picker_import = "import 'package:image_picker/image_picker.dart';"
+if image_picker_import not in text:
+    supabase_import = "import 'package:supabase_flutter/supabase_flutter.dart';"
+    if text.count(supabase_import) != 1:
+        raise SystemExit("Supabase import anchor missing for reservation balance receipt picker.")
+    text = text.replace(supabase_import, supabase_import + "\\n" + image_picker_import, 1)
+
 query_prefix = ".select('id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,"
 query_fields = ",remaining_payment_method,remaining_payment_status,remaining_receipt_url,remaining_payment_review_note,remaining_paid_amount,remaining_paid_at"
 query_start = text.find(query_prefix)
