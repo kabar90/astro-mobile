@@ -43,7 +43,7 @@ old="""                          if (canPay && paymentState != 'submitted' && pa
                           ],"""
 new="""                          if (row['order_id'] != null)
                             const Padding(padding: EdgeInsets.only(top: 10), child: Text('تمت إضافة هذا الحجز إلى طلب شراء بالفعل.', style: TextStyle(color: Color(0xFF4ADE80), fontWeight: FontWeight.bold)))
-                          else if (canPay && row['deposit_status'] == 'approved') ...[
+                          else if (canPay && row['deposit_status'] == 'approved' && paymentState != 'submitted' && paymentState != 'cash_pending') ...[
                             const SizedBox(height: 10),
                             ElevatedButton.icon(onPressed: () async {
                               try {
