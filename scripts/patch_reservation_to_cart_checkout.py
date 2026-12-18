@@ -71,7 +71,8 @@ new="""                          if (row['order_id'] != null)
                                 final pid=row['product_id']?.toString();
                                 if(pid==null || pid.isEmpty) throw Exception('تعذر تحديد المنتج المرتبط بالحجز.');
                                 final raw=await Supabase.instance.client.from('products').select().eq('id',int.parse(pid)).single();
-                                final product=Product.fromMap(pid,Map<String,dynamic>.from(raw));
+                                final productData=Map<String,dynamic>.from(raw)..['price']=(row['unit_price'] as num).toDouble();
+                                final product=Product.fromMap(pid,productData);
                                 final added=CartService.instance.addReservation(product:product,reservationId:(row['id'] as num).toInt(),quantity:(row['quantity'] as num?)?.toInt()??1,depositPaid:depositPaid,remainingTotal:due.toDouble());
                                 if(!mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(added?'تمت إضافة الجهاز إلى السلة مع خصم العربون.':'هذا الحجز موجود بالفعل في السلة.')));
