@@ -2772,14 +2772,17 @@ async function loadProductReservations() {
         if (balanceState === "submitted" || balanceState === "cash_pending") {
           balancePanel.append(reviewNote);
           if (balanceState === "submitted") {
-            balancePanel.append(makeButton("اعتماد تحويل المبلغ المتبقي", button =>
-              runBalanceReview("approve_transfer", button)));
+            const approveBalance = makeButton("اعتماد تحويل المبلغ المتبقي", async () =>
+              runBalanceReview("approve_transfer", approveBalance));
+            balancePanel.append(approveBalance);
           } else {
-            balancePanel.append(makeButton("تأكيد استلام المبلغ كاش", button =>
-              runBalanceReview("confirm_cash", button)));
+            const confirmCash = makeButton("تأكيد استلام المبلغ كاش", async () =>
+              runBalanceReview("confirm_cash", confirmCash));
+            balancePanel.append(confirmCash);
           }
-          balancePanel.append(makeButton("رفض الدفعة", button =>
-            runBalanceReview("reject", button)));
+          const rejectBalance = makeButton("رفض الدفعة", async () =>
+            runBalanceReview("reject", rejectBalance));
+          balancePanel.append(rejectBalance);
         }
         card.append(balancePanel);
       }
