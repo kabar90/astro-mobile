@@ -1,0 +1,28 @@
+name: Export ASTRO source for inspection
+on:
+  push:
+    paths:
+      - '.github/workflows/export-astro-source.yml'
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract Flutter source archive
+        run: |
+          set -e
+          mkdir -p /tmp/astro-source
+          unzip -q ASTRO_MOBILE_POINTS_PAYMENT_UI.zip -d /tmp/astro-source
+          PROJECT_DIR="$(find /tmp/astro-source -type f -name pubspec.yaml -print -quit | xargs -r dirname)"
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR"
+          find "$PROJECT_DIR/lib" -maxdepth 3 -type f | sort | head -200
+          cd "$PROJECT_DIR"
+          zip -qr "$GITHUB_WORKSPACE/astro-source-inspection.zip" lib supabase pubspec.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astro-source-inspection
+          path: astro-source-inspection.zip
+          retention-days: 2
