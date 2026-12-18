@@ -291,6 +291,36 @@ function showNewReservationAlert(reservation) {
   }
 }
 
+function showReservationBalanceAlert(reservation) {
+  let toast = document.getElementById("astroReservationBalanceToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "astroReservationBalanceToast";
+    toast.setAttribute("role", "alert");
+    toast.style.cssText = "position:fixed;z-index:100002;top:196px;left:18px;right:18px;max-width:460px;margin:auto;background:#075985;color:#fff;padding:15px 18px;border-radius:12px;box-shadow:0 8px 28px #0004;font-weight:700;direction:rtl;cursor:pointer";
+    toast.addEventListener("click", () => {
+      document.querySelector('[data-view="productReservations"]')?.click();
+      toast.style.display = "none";
+    });
+    document.body.appendChild(toast);
+  }
+  const paymentLabel = reservation.remaining_payment_method === "cash" ? "كاش" : "تحويل مصرفي";
+  toast.textContent = "دفعة متبقية جديدة لحجز رقم #" + reservation.id + " — " + paymentLabel + " (اضغط للمراجعة)";
+  toast.style.display = "block";
+  clearTimeout(window.astroReservationBalanceToastTimer);
+  window.astroReservationBalanceToastTimer = setTimeout(() => { toast.style.display = "none"; }, 14000);
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification("دفعة متبقية في ASTRO MOBILE", {
+        body: "حجز رقم #" + reservation.id + " — " + paymentLabel,
+        tag: "astro-reservation-balance-" + reservation.id
+      });
+    } catch (error) {
+      console.warn("ASTRO reservation balance browser notification failed:", error);
+    }
+  }
+}
+
 async function notifyAdminOfNewReservation(reservation) {
   const id = Number(reservation?.id);
   if (!currentUser || !Number.isSafeInteger(id) || id <= lastNotifiedReservationId || reservationNotificationIds.has(id)) return;
@@ -357,6 +387,17 @@ async function subscribeToNewReservations() {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "product_reservations" }, async (payload) => {
       if (!payload?.new?.id) return;
       await notifyAdminOfNewReservation(payload.new);
+    })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "product_reservations" }, async (payload) => {
+      const row = payload?.new;
+      if (!row?.id || !currentUser) return;
+      if (["submitted", "cash_pending"].includes(row.remaining_payment_status)) {
+        showReservationBalanceAlert(row);
+      }
+      const view = document.querySelector('[data-view="productReservations"]');
+      if (view && !document.getElementById("productReservations")?.classList.contains("hide")) {
+        await loadProductReservations();
+      }
     })
     .subscribe((status) => {
       console.log("ASTRO product reservations realtime:", status);
