@@ -5,12 +5,18 @@ if not account.is_file():
     raise SystemExit("Customer account screen is missing.")
 text = account.read_text(encoding="utf-8")
 
-old_query = ".select('id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,customer_note,admin_note,created_at,updated_at')"
-new_query = ".select('id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,customer_note,admin_note,created_at,updated_at,remaining_payment_method,remaining_payment_status,remaining_receipt_url,remaining_payment_review_note,remaining_paid_amount,remaining_paid_at')"
-if old_query in text:
-    text = text.replace(old_query, new_query, 1)
-elif new_query not in text:
-    raise SystemExit("Reservation tracker query anchor mismatch.")
+query_prefix = ".select('id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,"
+query_fields = ",remaining_payment_method,remaining_payment_status,remaining_receipt_url,remaining_payment_review_note,remaining_paid_amount,remaining_paid_at"
+query_start = text.find(query_prefix)
+if query_start < 0:
+    raise SystemExit("Reservation tracker query prefix mismatch.")
+query_end = text.find("')", query_start)
+if query_end < 0:
+    raise SystemExit("Reservation tracker query terminator missing.")
+current_query = text[query_start:query_end]
+if "remaining_payment_status" not in current_query:
+    text = text[:query_end] + query_fields + text[query_end:]
+
 
 anchor = "  String statusText(String value) {"
 methods = r"""
