@@ -33,7 +33,7 @@ extra="""  double get _reservationFullTotal => CartService.instance.items.where(
 """
 if marker not in s: raise SystemExit('checkout getter anchor missing')
 s=s.replace(marker,marker+extra,1)
-s=s.replace("return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));","return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));")
+s=s.replace("return items.isNotEmpty && items.every((item) => !item.isInquiryOption && (item.product?.allowPointsPayment ?? false));","return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));")
 summary="""                      _totalLine('قيمة المنتجات', CartService.instance.total),
                       const SizedBox(height: 8),"""
 summary_new="""                      if (_reservationFullTotal > 0) ...[
@@ -53,6 +53,7 @@ p=root/'lib/screens/bank_transfer_screen.dart';s=p.read_text().replace("_db.rpc(
 
 p=root/'lib/screens/account_screen.dart';s=p.read_text()
 s=s.replace("import '../services/astro_fcm_service.dart';","import '../services/astro_fcm_service.dart';\nimport '../services/cart_service.dart';\nimport '../models/product.dart';\nimport 'cart_screen.dart';")
+s=s.replace("import 'orders_screen.dart';","import 'orders_screen.dart';\nimport '../services/cart_service.dart';\nimport '../models/product.dart';\nimport 'cart_screen.dart';")
 s=s.replace(".select('id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,customer_note,admin_note,created_at,updated_at,remaining_payment_method,remaining_payment_status,remaining_receipt_url,remaining_payment_review_note,remaining_paid_amount,remaining_paid_at')",".select('id,product_id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,customer_note,admin_note,created_at,updated_at,remaining_payment_method,remaining_payment_status,remaining_receipt_url,remaining_payment_review_note,remaining_paid_amount,remaining_paid_at,order_id')")
 old="""                          if (canPay && paymentState != 'submitted' && paymentState != 'cash_pending') ...[
                             const SizedBox(height: 10),
