@@ -786,3 +786,4 @@ jobs:
 # Rebuild FCM registration after adding authenticated-session listener.
 
 # Rebuild release after verifying customer status and admin browser notification delivery.
+# Re-run release validation with the corrected reservation balance checkout patch.
