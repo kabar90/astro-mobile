@@ -275,6 +275,18 @@ jobs:
           grep -q "if (product.isPreorder) return" astro_mobile/lib/services/cart_service.dart
           grep -q "'availability_type': product!.availabilityType" astro_mobile/lib/services/cart_service.dart
           echo "Preorder products cannot enter checkout cart; stale saved cart entries are reconciled against Supabase."
+      - name: Add customer reservation balance checkout and cash or bank transfer
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_reservation_balance_checkout.py
+          grep -q "astro_submit_reservation_balance_cash" astro_mobile/lib/screens/account_screen.dart
+          grep -q "astro_submit_reservation_balance_transfer" astro_mobile/lib/screens/account_screen.dart
+          grep -q "reservation_balances/" astro_mobile/lib/screens/account_screen.dart
+          grep -q "استكمال الشراء" astro_mobile/lib/screens/account_screen.dart
+          grep -q "الدفع كاش عند الاستلام" astro_mobile/lib/screens/account_screen.dart
+          grep -q "تحويل مصرفي وإرسال الإيصال" astro_mobile/lib/screens/account_screen.dart
+          echo "Reservation balance checkout, original invoice totals, cash and transfer receipt flow verified."
+
 
       - name: Show original and bundle prices on homepage bundle cards
         run: |

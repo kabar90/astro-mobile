@@ -337,7 +337,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: reservation, error: reservationError } = await admin
         .from("product_reservations")
-        .select("id,user_id,product_name,status")
+        .select("id,user_id,product_name,status,remaining_payment_method,remaining_payment_status,remaining_paid_amount")
         .eq("id", reservationId)
         .single();
       if (reservationError || !reservation?.user_id) {
@@ -351,9 +351,22 @@ Deno.serve(async (req: Request) => {
         cancelled: "تم إلغاء الحجز",
       };
       const statusLabel = labels[reservation.status] || reservation.status;
-      const title = "تحديث حالة حجزك";
-      const messageBody = "تم تحديث حجز " + reservation.product_name +
+      const balanceStatus = reservation.remaining_payment_status || "not_started";
+      let title = "تحديث حالة حجزك";
+      let messageBody = "تم تحديث حجز " + reservation.product_name +
         " رقم " + reservation.id + " إلى: " + statusLabel;
+      if (balanceStatus === "approved") {
+        title = "اكتمل شراء حجزك";
+        messageBody = "تم اعتماد المبلغ المتبقي وقدره " +
+          Number(reservation.remaining_paid_amount || 0).toFixed(2) +
+          " د.ل لحجز " + reservation.product_name + " رقم " +
+          reservation.id + ". اكتملت عملية الشراء، شكراً لثقتك في ASTRO MOBILE.";
+      } else if (balanceStatus === "rejected") {
+        title = "دفعة الحجز تحتاج إلى مراجعة";
+        messageBody = "لم يتم اعتماد دفعة المبلغ المتبقي لحجز " +
+          reservation.product_name + " رقم " + reservation.id +
+          ". افتح حجوزاتي داخل التطبيق لمراجعة الملاحظة وإعادة الدفع.";
+      }
       const { data: inbox, error: inboxError } = await admin
         .from("astro_notifications")
         .insert({
@@ -365,6 +378,9 @@ Deno.serve(async (req: Request) => {
             type: "reservation_status",
             reservation_id: String(reservation.id),
             status: reservation.status,
+            remaining_payment_status: balanceStatus,
+            remaining_payment_method: reservation.remaining_payment_method || "",
+            remaining_paid_amount: String(reservation.remaining_paid_amount || 0),
             package: "ly.astromobile.store",
           },
           delivery_status: "queued",
@@ -402,6 +418,9 @@ Deno.serve(async (req: Request) => {
               type: "reservation_status",
               reservation_id: String(reservation.id),
               status: reservation.status,
+              remaining_payment_status: balanceStatus,
+              remaining_payment_method: reservation.remaining_payment_method || "",
+              remaining_paid_amount: String(reservation.remaining_paid_amount || 0),
               inbox_id: String(inbox.id),
               package: "ly.astromobile.store",
             },
