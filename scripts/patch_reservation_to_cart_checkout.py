@@ -83,6 +83,28 @@ new="""                          if (row['order_id'] != null)
 if old not in s: raise SystemExit('reservation buttons anchor missing')
 s=s.replace(old,new,1);p.write_text(s)
 
+p=root/'lib/screens/orders_screen.dart';s=p.read_text()
+old="""          _detail('الإجمالي', _money(order['total_price'] ?? order['total'])),
+          const SizedBox(height: 8),"""
+new="""          _detail('الإجمالي المطلوب في هذا الطلب', _money(order['total_price'] ?? order['total'])),
+          if ((order['reservation_full_total'] as num?)?.toDouble() != null && ((order['reservation_full_total'] as num?)?.toDouble() ?? 0) > 0) ...[
+            _detail('السعر الكامل للأجهزة المحجوزة', _money(order['reservation_full_total'])),
+            _detail('العربون المدفوع والمعتمد', _money(order['reservation_deposit_total'])),
+            _detail('المتبقي بعد خصم العربون', _money(((order['reservation_full_total'] as num).toDouble())-((order['reservation_deposit_total'] as num?)?.toDouble()??0))),
+          ],
+          const SizedBox(height: 8),"""
+if old not in s: raise SystemExit('customer order total anchor missing')
+s=s.replace(old,new,1)
+old2="""                  subtitle: Text('الكمية: ${item['quantity'] ?? 1}${item['color'] == null ? '' : ' • اللون: ${item['color']}'}'),
+                  trailing: Text(_money(item['unit_price'])),"""
+new2="""                  subtitle: Text(item['reservation_id'] == null
+                    ? 'الكمية: ${item['quantity'] ?? 1}${item['color'] == null ? '' : ' • اللون: ${item['color']}'}'
+                    : 'حجز رقم #${item['reservation_id']} • السعر الكامل: ${_money(item['reservation_full_total'])} • العربون: ${_money(item['reservation_deposit_paid'])} • المتبقي: ${_money(item['reservation_remaining_total'])}'),
+                  trailing: Text(_money(item['unit_price'])),"""
+if old2 not in s: raise SystemExit('customer order item anchor missing')
+s=s.replace(old2,new2,1)
+p.write_text(s)
+
 p=root/'lib/screens/cart_screen.dart';s=p.read_text()
 old="""                                      const SizedBox(height: 5),
                                       Text(
