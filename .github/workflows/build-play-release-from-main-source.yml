@@ -352,6 +352,62 @@ jobs:
         working-directory: astro_mobile
         run: flutter create --org ly.astromobile --platforms=android .
 
+      - name: Configure Google-hosted Maven Central mirror for all Gradle repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          android = Path("astro_mobile/android")
+          settings = next((p for p in (android / "settings.gradle.kts", android / "settings.gradle") if p.exists()), None)
+          root = next((p for p in (android / "build.gradle.kts", android / "build.gradle") if p.exists()), None)
+          if settings is None or root is None:
+              raise SystemExit("Generated Gradle settings or root build file is missing.")
+          mirror_url = "https://maven-central.storage-download.googleapis.com/maven2/"
+          settings_text = settings.read_text(encoding="utf-8")
+          is_kts = settings.suffix == ".kts"
+          mirror = (f'maven {{ url = uri("{mirror_url}") }}' if is_kts
+                    else f"maven {{ url '{mirror_url}' }}")
+          # Put the mirror first in both pluginManagement and dependencyResolutionManagement.
+          def add_repo(text, block_name):
+              start = text.find(block_name + " {")
+              if start < 0:
+                  return text
+              depth = 0
+              end = None
+              for i in range(text.find("{", start), len(text)):
+                  if text[i] == "{": depth += 1
+                  elif text[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          end = i
+                          break
+              if end is None: raise SystemExit(f"Unclosed {block_name} block")
+              block = text[start:end + 1]
+              if mirror_url not in block:
+                  token = "repositories {"
+                  pos = block.find(token)
+                  if pos < 0:
+                      block = block[:block.find("{") + 1] + "\n    repositories {\n        google()\n        " + mirror + "\n        mavenCentral()\n    }\n" + block[block.find("{") + 1:]
+                  else:
+                      op = block.find("{", pos)
+                      block = block[:op + 1] + "\n        " + mirror + block[op + 1:]
+              return text[:start] + block + text[end + 1:]
+          settings_text = add_repo(settings_text, "pluginManagement")
+          settings_text = add_repo(settings_text, "dependencyResolutionManagement")
+          if mirror_url not in settings_text:
+              raise SystemExit("Maven mirror was not inserted into Gradle settings.")
+          settings.write_text(settings_text, encoding="utf-8")
+          root_text = root.read_text(encoding="utf-8")
+          # Add to every repository block so Android plugins and Flutter subprojects use it too.
+          if mirror_url not in root_text:
+              root_text = root_text.replace("mavenCentral()", mirror + "\n        mavenCentral()")
+          root.write_text(root_text, encoding="utf-8")
+          if mirror_url not in root.read_text(encoding="utf-8"):
+              raise SystemExit("Maven mirror was not inserted into root Gradle repositories.")
+          print("Google Maven Central mirror configured before Maven Central in plugin, app, and subproject repositories.")
+          PY
+
       - name: Declare Google Play advertising ID permission
         shell: bash
         run: |
@@ -692,12 +748,30 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          if flutter build appbundle --release; then
+          log_file="${RUNNER_TEMP}/astro-aab-build.log"
+          build_ok=false
+          for attempt in 1 2 3 4 5; do
+            echo "Google Play AAB build attempt ${attempt}/5"
+            if flutter build appbundle --release 2>&1 | tee "${log_file}"; then
+              build_ok=true
+              break
+            fi
+            if ! grep -Eqi 'HTTP[ /-]*429|429 Too Many Requests|status code[ :]*429|rate.?limit exceeded' "${log_file}"; then
+              echo "Build failed for a reason other than Maven HTTP 429; collecting Gradle diagnostics."
+              break
+            fi
+            if [ "${attempt}" -lt 5 ]; then
+              wait_seconds=$((attempt * 60))
+              echo "Maven HTTP 429 confirmed. Waiting ${wait_seconds}s before retry."
+              sleep "${wait_seconds}"
+            fi
+          done
+          if [ "${build_ok}" = "true" ]; then
             exit 0
           fi
-          echo "Flutter build failed; rerunning the exact failing Gradle signing task with full diagnostics."
+          echo "::error::AAB build did not complete after rate-limit backoff / Gradle diagnostics."
           cd android
-          ./gradlew :app:signReleaseBundle --stacktrace --info --no-daemon
+          ./gradlew :app:bundleRelease --stacktrace --info --no-daemon
 
       - name: Verify bundle signature and certificate
         if: ${{ github.event_name == 'push' || inputs.build_aab }}
