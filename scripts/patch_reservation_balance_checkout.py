@@ -12,6 +12,15 @@ if image_picker_import not in text:
         raise SystemExit("Supabase import anchor missing for reservation balance receipt picker.")
     text = text.replace(supabase_import, supabase_import + "\n" + image_picker_import, 1)
 
+status_old = "Text(statusText(state), style: TextStyle(color: color, fontWeight: FontWeight.bold)),"
+status_new = """Text(state == 'completed' && row['remaining_payment_status'] == 'approved'
+                      ? 'اكتمل الشراء' : statusText(state),
+                    style: TextStyle(color: color, fontWeight: FontWeight.bold)),"""
+if status_old in text:
+    text = text.replace(status_old, status_new, 1)
+elif "اكتمل الشراء" not in text:
+    raise SystemExit("Reservation completion label anchor mismatch.")
+
 query_prefix = ".select('id,product_name,quantity,unit_price,status,deposit_amount,deposit_status,"
 query_fields = ",remaining_payment_method,remaining_payment_status,remaining_receipt_url,remaining_payment_review_note,remaining_paid_amount,remaining_paid_at"
 query_start = text.find(query_prefix)
@@ -147,6 +156,7 @@ ui = r"""
                           (((row['deposit_amount'] as num?)?.toDouble() ?? 0) == 0 || depositPaid > 0) &&
                           paymentState != 'approved';
                       String paymentLabel() {
+                        if (due <= 0) return 'تم تسديد قيمة الجهاز كاملة بالعربون.';
                         if (paymentState == 'approved') return 'تم اعتماد المبلغ المتبقي';
                         if (paymentState == 'cash_pending') return 'اخترت الدفع كاش — بانتظار تأكيد الاستلام';
                         if (paymentState == 'submitted') return 'تم إرسال إيصال التحويل — بانتظار مراجعة الإدارة';
