@@ -48,7 +48,6 @@ summary_new="""                      if (_reservationFullTotal > 0) ...[
 if summary not in s: raise SystemExit('checkout summary anchor missing')
 s=s.replace(summary,summary_new,1)
 p.write_text(s)
- && items.every((item) => !item.isInquiryOption && (item.product?.allowPointsPayment ?? false));","return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));")
 s=s.replace("_db.rpc('astro_create_mixed_order', params: {","_db.rpc('astro_create_mixed_order_with_reservations', params: {",1);p.write_text(s)
 p=root/'lib/screens/bank_transfer_screen.dart';s=p.read_text().replace("_db.rpc('astro_create_mixed_order', params: {","_db.rpc('astro_create_mixed_order_with_reservations', params: {",1);p.write_text(s)
 
