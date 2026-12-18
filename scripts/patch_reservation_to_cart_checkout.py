@@ -27,7 +27,28 @@ s=s.replace("    if(line.isInquiryOption && delta > 0) return;","    if(line.isR
 p.write_text(s)
 
 p=root/'lib/screens/checkout_screen.dart';s=p.read_text()
-s=s.replace("return items.isNotEmpty && items.every((item) => !item.isInquiryOption && (item.product?.allowPointsPayment ?? false));","return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));")
+marker="  double get _orderTotal => CartService.instance.total + _deliveryFee;\n"
+extra="""  double get _reservationFullTotal => CartService.instance.items.where((x)=>x.isReservation).fold(0.0,(sum,x)=>sum+(x.product!.price*x.quantity));
+  double get _reservationDepositTotal => CartService.instance.items.where((x)=>x.isReservation).fold(0.0,(sum,x)=>sum+(x.reservationDepositPaid??0));
+"""
+if marker not in s: raise SystemExit('checkout getter anchor missing')
+s=s.replace(marker,marker+extra,1)
+s=s.replace("return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));","return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));")
+summary="""                      _totalLine('قيمة المنتجات', CartService.instance.total),
+                      const SizedBox(height: 8),"""
+summary_new="""                      if (_reservationFullTotal > 0) ...[
+                        _totalLine('السعر الكامل للأجهزة المحجوزة', _reservationFullTotal),
+                        const SizedBox(height: 6),
+                        _totalLine('العربون المدفوع مسبقاً', -_reservationDepositTotal),
+                        const SizedBox(height: 6),
+                        _totalLine('المبلغ المستحق الآن مع بقية السلة', CartService.instance.total),
+                      ] else
+                        _totalLine('قيمة المنتجات', CartService.instance.total),
+                      const SizedBox(height: 8),"""
+if summary not in s: raise SystemExit('checkout summary anchor missing')
+s=s.replace(summary,summary_new,1)
+p.write_text(s)
+ && items.every((item) => !item.isInquiryOption && (item.product?.allowPointsPayment ?? false));","return items.isNotEmpty && items.every((item) => !item.isInquiryOption && !item.isReservation && (item.product?.allowPointsPayment ?? false));")
 s=s.replace("_db.rpc('astro_create_mixed_order', params: {","_db.rpc('astro_create_mixed_order_with_reservations', params: {",1);p.write_text(s)
 p=root/'lib/screens/bank_transfer_screen.dart';s=p.read_text().replace("_db.rpc('astro_create_mixed_order', params: {","_db.rpc('astro_create_mixed_order_with_reservations', params: {",1);p.write_text(s)
 
