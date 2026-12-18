@@ -1982,6 +1982,12 @@ function renderOrderDetails(order) {
   }
 
   addOrderField(panel, "طريقة الدفع", order.payment_method === "cash" ? "نقداً عند الاستلام" : order.payment_method === "transfer" ? "تحويل مصرفي" : order.payment_method);
+  if (Number(order.reservation_full_total || 0) > 0) {
+    addOrderField(panel, "القيمة الكاملة للأجهزة المحجوزة", `${Number(order.reservation_full_total).toFixed(2)} د.ل`);
+    addOrderField(panel, "العربون المقبوض والمعتمد مسبقاً", `${Number(order.reservation_deposit_total || 0).toFixed(2)} د.ل`);
+    addOrderField(panel, "المتبقي المحصل في هذا الطلب", `${(Number(order.reservation_full_total) - Number(order.reservation_deposit_total || 0)).toFixed(2)} د.ل`);
+    addOrderField(panel, "أرقام الحجوزات المرتبطة", Array.isArray(order.reservation_ids) ? order.reservation_ids.map(id => "#" + id).join("، ") : "");
+  }
   addOrderField(panel, "تاريخ الطلب", order.created_at ? new Date(order.created_at).toLocaleString("ar-LY") : "غير محدد");
 
   const productTitle = document.createElement("h4");
@@ -2010,6 +2016,12 @@ function renderOrderDetails(order) {
       addOrderField(itemBox, "اللون", item.color);
       addOrderField(itemBox, "الكمية", item.quantity ?? 1);
       addOrderField(itemBox, "سعر القطعة", `${item.unit_price ?? "—"} د.ل`);
+      if (item.reservation_id) {
+        addOrderField(itemBox, "رقم الحجز", "#" + item.reservation_id);
+        addOrderField(itemBox, "السعر الكامل", `${Number(item.reservation_full_total || 0).toFixed(2)} د.ل`);
+        addOrderField(itemBox, "العربون المعتمد", `${Number(item.reservation_deposit_paid || 0).toFixed(2)} د.ل`);
+        addOrderField(itemBox, "المتبقي", `${Number(item.reservation_remaining_total || 0).toFixed(2)} د.ل`);
+      }
       panel.append(itemBox);
     });
   }
