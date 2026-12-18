@@ -283,11 +283,19 @@ jobs:
           grep -q "astro_submit_reservation_balance_transfer" astro_mobile/lib/screens/account_screen.dart
           grep -q "reservation_balances/" astro_mobile/lib/screens/account_screen.dart
           grep -q "استكمال الشراء" astro_mobile/lib/screens/account_screen.dart
-          grep -q "الدفع كاش عند الاستلام" astro_mobile/lib/screens/account_screen.dart
-          grep -q "تحويل مصرفي وإرسال الإيصال" astro_mobile/lib/screens/account_screen.dart
-          echo "Reservation balance checkout, original invoice totals, cash and transfer receipt flow verified."
-
-
+          grep -q "استكمال الشراء" astro_mobile/lib/screens/account_screen.dart
+          echo "Reservation balance schema and legacy reservation status display verified."
+      - name: Add approved reservations to the standard cart and checkout
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_reservation_to_cart_checkout.py
+          grep -q "bool get isReservation" astro_mobile/lib/services/cart_service.dart
+          grep -q "astro_create_mixed_order_with_reservations" astro_mobile/lib/screens/checkout_screen.dart
+          grep -q "astro_create_mixed_order_with_reservations" astro_mobile/lib/screens/bank_transfer_screen.dart
+          grep -q "شراء المنتج — أضف إلى السلة" astro_mobile/lib/screens/account_screen.dart
+          grep -q "المتبقي بعد خصم العربون" astro_mobile/lib/screens/cart_screen.dart
+          echo "Approved reservation cart line, deposit display and standard cash/transfer checkout are wired."
+      
       - name: Show original and bundle prices on homepage bundle cards
         run: |
           set -e
