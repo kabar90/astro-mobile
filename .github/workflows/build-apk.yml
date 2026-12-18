@@ -583,6 +583,18 @@ jobs:
           print("Release lint configuration completed.")
           PY
 
+      - name: Export fully patched Flutter source for reservation integration
+        run: |
+          set -e
+          cd astro_mobile
+          zip -qr ../astro-source-patched.zip lib supabase pubspec.yaml
+      - name: Upload patched source inspection artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: astro-source-patched
+          path: astro-source-patched.zip
+          retention-days: 2
+
       - name: Get dependencies
         working-directory: astro_mobile
         run: flutter pub get
