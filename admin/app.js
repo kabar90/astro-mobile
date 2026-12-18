@@ -2680,7 +2680,7 @@ async function loadProductReservations() {
   setMessage("productReservationsMsg", "");
   try {
     const { data, error } = await supabase.from("product_reservations")
-      .select("id,product_id,product_name,user_id,customer_name,customer_phone,quantity,unit_price,status,deposit_amount,deposit_status,deposit_receipt_url,deposit_review_note,deposit_paid_at,customer_note,admin_note,created_at")
+      .select("id,product_id,product_name,user_id,customer_name,customer_phone,quantity,unit_price,status,deposit_amount,deposit_status,deposit_receipt_url,deposit_review_note,deposit_paid_at,customer_note,admin_note,created_at,remaining_payment_method,remaining_payment_status,remaining_receipt_url,remaining_payment_review_note,remaining_paid_amount,remaining_paid_at")
       .order("created_at", { ascending: false }).limit(300);
     if (error) throw error;
     container.replaceChildren();
@@ -2705,6 +2705,83 @@ async function loadProductReservations() {
         card.append(receipt);
       } else if (Number(row.deposit_amount || 0) > 0) {
         const missing=document.createElement("p"); missing.textContent="لم يرفق العميل إيصال العربون بعد."; card.append(missing);
+      }
+      const balanceState = row.remaining_payment_status || "not_started";
+      const balanceLabels = {
+        not_started: "لم يختر العميل طريقة الدفع بعد",
+        cash_pending: "اختار العميل الدفع كاش — بانتظار تأكيد الاستلام",
+        submitted: "إيصال التحويل بانتظار المراجعة",
+        approved: "تم اعتماد المبلغ المتبقي",
+        rejected: "تم رفض الدفعة — بانتظار إعادة الدفع"
+      };
+      if (row.remaining_receipt_url) {
+        const balanceReceipt = document.createElement("p");
+        balanceReceipt.textContent = "إيصال المبلغ المتبقي: ";
+        const {data: balanceSigned, error: balanceSignedError} =
+          await supabase.storage.from("receipts").createSignedUrl(row.remaining_receipt_url, 600);
+        if (!balanceSignedError && balanceSigned?.signedUrl) {
+          const link = document.createElement("a");
+          link.href = balanceSigned.signedUrl; link.target = "_blank"; link.rel = "noopener";
+          link.textContent = "فتح إيصال تحويل المتبقي"; balanceReceipt.append(link);
+        } else {
+          balanceReceipt.append("تعذر فتح الإيصال: " + (balanceSignedError?.message || "المسار غير صالح"));
+        }
+        card.append(balanceReceipt);
+      }
+      if (row.status === "arrived" && remainingAmount > 0) {
+        const balancePanel = document.createElement("section");
+        balancePanel.style.cssText = "margin:12px 0;padding:12px;border:1px solid #38bdf8;border-radius:12px;background:#0d1940";
+        const balanceInfo = document.createElement("p");
+        balanceInfo.textContent =
+          "استكمال الشراء — الإجمالي: " + totalAmount.toFixed(2) +
+          " د.ل — العربون المعتمد: " + receivedAmount.toFixed(2) +
+          " د.ل — المتبقي: " + remainingAmount.toFixed(2) +
+          " د.ل — طريقة الدفع: " + (row.remaining_payment_method === "cash" ? "كاش" :
+            row.remaining_payment_method === "bank_transfer" ? "تحويل مصرفي" : "لم يحدد") +
+          " — الحالة: " + (balanceLabels[balanceState] || balanceState);
+        balancePanel.append(balanceInfo);
+        const reviewNote = document.createElement("textarea");
+        reviewNote.rows = 2; reviewNote.maxLength = 500;
+        reviewNote.placeholder = "ملاحظة مراجعة الدفعة المتبقية";
+        reviewNote.value = row.remaining_payment_review_note || "";
+        const runBalanceReview = async (action, button) => {
+          button.disabled = true;
+          try {
+            const {error: reviewError} = await supabase.rpc("astro_admin_review_reservation_balance", {
+              p_reservation_id: Number(row.id),
+              p_action: action,
+              p_note: reviewNote.value.trim()
+            });
+            if (reviewError) throw reviewError;
+            setMessage("productReservationsMsg",
+              action === "reject" ? "تم رفض الدفعة وإتاحة إعادة الدفع للعميل." :
+              "تم اعتماد الدفعة وإكمال الحجز رقم " + row.id + ".");
+            try {
+              await supabase.functions.invoke("astro-fcm-send", {
+                body: {action: "send_reservation_status", reservation_id: Number(row.id)}
+              });
+            } catch (notifyError) {
+              console.warn("Reservation balance notification failed:", notifyError);
+            }
+            await loadProductReservations();
+          } catch (error) {
+            alert("تعذر مراجعة المبلغ المتبقي: " + (error?.message || error));
+            button.disabled = false;
+          }
+        };
+        if (balanceState === "submitted" || balanceState === "cash_pending") {
+          balancePanel.append(reviewNote);
+          if (balanceState === "submitted") {
+            balancePanel.append(makeButton("اعتماد تحويل المبلغ المتبقي", button =>
+              runBalanceReview("approve_transfer", button)));
+          } else {
+            balancePanel.append(makeButton("تأكيد استلام المبلغ كاش", button =>
+              runBalanceReview("confirm_cash", button)));
+          }
+          balancePanel.append(makeButton("رفض الدفعة", button =>
+            runBalanceReview("reject", button)));
+        }
+        card.append(balancePanel);
       }
       const depositReview = document.createElement("textarea");
       depositReview.rows=2; depositReview.maxLength=500;
