@@ -2693,7 +2693,9 @@ async function loadProductReservations() {
       const totalAmount = Number(row.unit_price || 0) * Number(row.quantity || 0);
       const depositAmount = Number(row.deposit_amount || 0);
       const receivedAmount = row.deposit_status === "approved" ? depositAmount : 0;
-      const remainingAmount = Math.max(0, totalAmount - receivedAmount);
+      const confirmedBalancePaid = row.remaining_payment_status === "approved"
+        ? Number(row.remaining_paid_amount || 0) : 0;
+      const remainingAmount = Math.max(0, totalAmount - receivedAmount - confirmedBalancePaid);
       info.textContent = `حجز #${row.id} — ${row.product_name} — العميل: ${row.customer_name} — الهاتف: ${row.customer_phone} — الكمية: ${row.quantity} — الإجمالي: ${totalAmount.toFixed(2)} د.ل — العربون: ${depositAmount.toFixed(2)} د.ل — المقبوض المعتمد: ${receivedAmount.toFixed(2)} د.ل — المتبقي: ${remainingAmount.toFixed(2)} د.ل — حالة العربون: ${row.deposit_status||"not_required"} — ${new Date(row.created_at).toLocaleString("ar-LY")}`;
       if (row.deposit_receipt_url) {
         const receipt = document.createElement("p");
