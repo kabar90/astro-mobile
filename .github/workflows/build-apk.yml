@@ -139,6 +139,14 @@ jobs:
           grep -q "height: 196" astro_mobile/lib/screens/home_screen.dart
           grep -q "childAspectRatio: displaySettings.mainLayout == 'grid_3' ? .66 : .95" astro_mobile/lib/screens/home_screen.dart
           grep -q "mainAxisSpacing: 18" astro_mobile/lib/screens/home_screen.dart
+
+      - name: Restore customer notification bell and inbox
+        run: |
+          set -e
+          python3 scripts/patch_home_notification_button.py
+          grep -q "tooltip: 'الإشعارات'" astro_mobile/lib/screens/home_screen.dart
+          grep -q "AstroNotificationsCenterScreen" astro_mobile/lib/screens/home_screen.dart
+          grep -q "لا توجد إشعارات حالياً" astro_mobile/lib/screens/home_screen.dart
           grep -q "منتجات مختارة" astro_mobile/lib/screens/home_screen.dart
           echo "Category grid cards now fit their badges; featured heading spacing verified."
 
