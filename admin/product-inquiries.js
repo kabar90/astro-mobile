@@ -265,8 +265,7 @@ $("saveInquiryReply")?.addEventListener("click",async()=>{
       expires_at:x.selected===true?null:(x.expires_at||expiry)
     }));
     const replyText=$("inquiryReplyText").value.trim();
-    const shouldNotify=status==="answered" && !!replyText &&
-      (activeInquiry.status!=="answered" || (activeInquiry.admin_reply||"").trim()!==replyText);
+    const shouldNotify=status==="answered";
     const payload={admin_reply:replyText,status,recommended_product_ids:ids,admin_image_urls:pricedImages.map(x=>x.url),admin_image_items:pricedImages};
     const {error}=await sb.from("product_inquiries").update(payload).eq("id",activeInquiry.id);
     if(error)throw error;
@@ -279,6 +278,8 @@ $("saveInquiryReply")?.addEventListener("click",async()=>{
       });
       if(pushError) {
         message("تم حفظ الرد، لكن تعذر إرسال الإشعار: "+pushError.message,true);
+      } else if(pushResult?.already_notified) {
+        message("تم حفظ الرد. سبق إرسال إشعار لهذا الاستفسار، ولم نكرر إرساله.");
       } else if(pushResult?.push_sent>0) {
         message("تم حفظ الرد وإرسال إشعار إلى "+pushResult.push_sent+" جهاز للعميل.");
       } else if(pushResult?.inbox_saved) {
