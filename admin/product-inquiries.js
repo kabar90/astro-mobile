@@ -252,6 +252,13 @@ $("saveInquiryReply")?.addEventListener("click",async()=>{
     const invalidPrice=inquiryImageItems.some(x=>x.price!==""&&(!Number.isFinite(Number(x.price))||Number(x.price)<0));
     if(invalidPrice)throw new Error("تأكد من صحة أسعار الصور المرفقة.");
     if(inquiryImageItems.some(x=>x.price===""))throw new Error("أدخل سعراً لكل صورة أو احذف الصورة التي لا تريد تسعيرها.");
+    const replyText=$("inquiryReplyText").value.trim();
+    const hasCustomerReply=Boolean(replyText || inquiryImageItems.length || ids.length);
+    // Saving an actual reply while the card is still "in progress" must complete
+    // the inquiry; otherwise the notification endpoint correctly refuses to send.
+    // Keep an explicit "closed" status untouched.
+    const status=selectedStatus==="closed" ? "closed" : (hasCustomerReply ? "answered" : selectedStatus);
+    $("inquiryStatus").value=status;
     const expiry=status==="answered"||status==="closed"?new Date(Date.now()+48*60*60*1000).toISOString():null;
     const pricedImages=inquiryImageItems.map(x=>({
       ...x,
@@ -264,13 +271,6 @@ $("saveInquiryReply")?.addEventListener("click",async()=>{
       order_id:x.order_id||null,
       expires_at:x.selected===true?null:(x.expires_at||expiry)
     }));
-    const replyText=$("inquiryReplyText").value.trim();
-    const hasCustomerReply=Boolean(replyText || pricedImages.length || ids.length);
-    // Saving an actual reply while the card is still "in progress" must complete
-    // the inquiry; otherwise the notification endpoint correctly refuses to send.
-    // Keep an explicit "closed" status untouched.
-    const status=selectedStatus==="closed" ? "closed" : (hasCustomerReply ? "answered" : selectedStatus);
-    $("inquiryStatus").value=status;
     const shouldNotify=status==="answered";
     const payload={admin_reply:replyText,status,recommended_product_ids:ids,admin_image_urls:pricedImages.map(x=>x.url),admin_image_items:pricedImages};
     const {error}=await sb.from("product_inquiries").update(payload).eq("id",activeInquiry.id);
