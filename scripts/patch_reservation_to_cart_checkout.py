@@ -220,12 +220,12 @@ deposit_fn="""  Future<void> _chooseDepositTransfer(Map<String, dynamic> reserva
   }
 
 """
-if anchor not in s) throw new Error("Missing deposit function anchor");
+if anchor not in s: raise SystemExit("Missing deposit function anchor")
 s=s.replace(anchor,deposit_fn+anchor,1);
-const uiAnchor="""                    Text('حالة العربون: ' + ((row['deposit_status'] ?? 'pending') == 'approved' ? 'تم قبول العربون' : (row['deposit_status'] ?? 'pending') == 'submitted' ? 'الإيصال قيد المراجعة' : (row['deposit_status'] ?? 'pending') == 'rejected' ? 'العربون مرفوض' : 'بانتظار دفع العربون'),
+uiAnchor="""                    Text('حالة العربون: ' + ((row['deposit_status'] ?? 'pending') == 'approved' ? 'تم قبول العربون' : (row['deposit_status'] ?? 'pending') == 'submitted' ? 'الإيصال قيد المراجعة' : (row['deposit_status'] ?? 'pending') == 'rejected' ? 'العربون مرفوض' : 'بانتظار دفع العربون'),
                       style: const TextStyle(color: Colors.white70)),
                   ],"""
-const uiNew="""                    Text('حالة العربون: ' + ((row['deposit_status'] ?? 'pending') == 'approved' ? 'تم قبول العربون' : (row['deposit_status'] ?? 'pending') == 'submitted' ? 'الإيصال قيد المراجعة' : (row['deposit_status'] ?? 'pending') == 'rejected' ? 'العربون مرفوض' : 'بانتظار دفع العربون'),
+uiNew="""                    Text('حالة العربون: ' + ((row['deposit_status'] ?? 'pending') == 'approved' ? 'تم قبول العربون' : (row['deposit_status'] ?? 'pending') == 'submitted' ? 'الإيصال قيد المراجعة' : (row['deposit_status'] ?? 'pending') == 'rejected' ? 'العربون مرفوض' : 'بانتظار دفع العربون'),
                       style: const TextStyle(color: Colors.white70)),
                     if (row['deposit_status'] == 'submitted' && (row['deposit_receipt_url'] ?? '').toString().isNotEmpty)
                       const Text('تم إرسال إيصال العربون — بانتظار اعتماد الإدارة.',style:TextStyle(color:Color(0xFFFBBF24),fontWeight:FontWeight.bold))
@@ -238,8 +238,8 @@ const uiNew="""                    Text('حالة العربون: ' + ((row['dep
                         label:Text(row['deposit_status']=='rejected'?'إعادة رفع إيصال العربون':'رفع إيصال دفع العربون')),
                     ],
                   ],"""
-if (!s.includes(uiAnchor)) throw new Error("Missing deposit UI anchor");
-s=s.replace(uiAnchor,uiNew,1);
+if uiAnchor not in s: raise SystemExit("Missing deposit UI anchor")
+s=s=s.replace(uiAnchor,uiNew,1)
 p.write_text(s)
 
 print('Reservation-to-cart, deposit receipt, and standard checkout patches applied.')
