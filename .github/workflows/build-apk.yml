@@ -746,6 +746,9 @@ jobs:
 
       - name: Build Google Play Android App Bundle (version code 19)
         working-directory: astro_mobile
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           flutter build appbundle --release --no-pub --build-number=19
@@ -757,6 +760,26 @@ jobs:
           ls -lh "$AAB"
           ls -lh build/app/outputs/bundle/release/app-release.aab
 
+      - name: Verify AAB signature matches the original Google Play upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ASTRO_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          AAB=astro_mobile/build/app/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify -verbose -certs "$AAB" >/tmp/jarsigner-verify.txt
+          grep -q "jar verified" /tmp/jarsigner-verify.txt
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > /tmp/astro-upload-key.jks
+          AAB_SHA256="$(keytool -printcert -jarfile "$AAB" | awk '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')"
+          KEYSTORE_SHA256="$(keytool -list -v -keystore /tmp/astro-upload-key.jks -storepass "$KEYSTORE_PASSWORD" -alias astro-mobile-upload | awk '/SHA256:/ {gsub(":", "", $2); print toupper($2); exit}')"
+          rm -f /tmp/astro-upload-key.jks
+          test -n "$AAB_SHA256"
+          test -n "$KEYSTORE_SHA256"
+          echo "AAB signer SHA-256: $AAB_SHA256"
+          echo "Configured Play upload key SHA-256: $KEYSTORE_SHA256"
+          test "$AAB_SHA256" = "$KEYSTORE_SHA256"
+          echo "Verified: AAB certificate matches the original Google Play upload key."
       - name: Upload Google Play AAB
         uses: actions/upload-artifact@v4
         with:
