@@ -676,6 +676,22 @@ jobs:
           name: ASTRO-MOBILE-BLUE-BRAND
           path: astro_mobile/build/app/outputs/flutter-apk/app-release.apk
 
+      - name: Build Google Play Android App Bundle (version code 19)
+        working-directory: astro_mobile
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release --no-pub --build-number=19
+          test -s build/app/outputs/bundle/release/app-release.aab
+          echo "Built AAB with Android versionCode 19."
+          ls -lh build/app/outputs/bundle/release/app-release.aab
+
+      - name: Upload Google Play AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASTRO-MOBILE-GOOGLE-PLAY-AAB-v19
+          path: astro_mobile/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
       - name: Publish updated APK to the existing download link
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
