@@ -50,13 +50,48 @@ replacement2 = """        if (replyImages.isNotEmpty) ...[
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(9),
-                        child: SizedBox(
-                          height: 108,
-                          child: AstroCachedImage(
-                            imageUrl: url,
-                            fit: BoxFit.contain,
+                      GestureDetector(
+                        onTap: () {
+                          showDialog<void>(
+                            context: context,
+                            barrierColor: Colors.black.withOpacity(0.94),
+                            builder: (dialogContext) => Dialog(
+                              backgroundColor: Colors.transparent,
+                              insetPadding: const EdgeInsets.all(12),
+                              child: Stack(
+                                children: [
+                                  Center(
+                                    child: InteractiveViewer(
+                                      minScale: 0.7,
+                                      maxScale: 5,
+                                      child: AstroCachedImage(
+                                        imageUrl: url,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: IconButton(
+                                      onPressed: () => Navigator.of(dialogContext).pop(),
+                                      icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                                      tooltip: "إغلاق الصورة",
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(9),
+                          child: SizedBox(
+                            height: 108,
+                            child: AstroCachedImage(
+                              imageUrl: url,
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                       ),
