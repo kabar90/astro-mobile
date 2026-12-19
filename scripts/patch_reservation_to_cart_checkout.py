@@ -163,4 +163,83 @@ new="""                                      const SizedBox(height: 5),
 if old not in s: raise SystemExit('cart display anchor missing')
 s=s.replace(old,new,1);p.write_text(s)
 
-print('Reservation-to-cart and standard checkout patch applied.')
+
+# Restore the first-stage reservation deposit receipt flow.
+p=root/'lib/screens/account_screen.dart';s=p.read_text()
+s=s.replace("deposit_amount,deposit_status,customer_note,admin_note,created_at,updated_at,remaining_payment_method",
+            "deposit_amount,deposit_status,deposit_receipt_url,deposit_review_note,customer_note,admin_note,created_at,updated_at,remaining_payment_method")
+anchor="  Future<void> _chooseRemainingTransfer(Map<String, dynamic> reservation) async {"
+deposit_fn="""  Future<void> _chooseDepositTransfer(Map<String, dynamic> reservation) async {
+    final client=Supabase.instance.client;
+    final user=client.auth.currentUser;
+    if(user==null) return;
+    try {
+      final accounts=await client.from('bank_transfer_accounts')
+        .select('bank_name,account_holder,branch_name,account_number,iban,account_details')
+        .eq('is_active',true).order('sort_order',ascending:true);
+      if(!mounted) return;
+      if(accounts.isEmpty) throw Exception('لا توجد حسابات مصرفية مفعّلة حالياً.');
+      final amount=(reservation['deposit_amount'] as num?)?.toDouble()??0;
+      final proceed=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(
+        title:const Text('دفع عربون الحجز'),
+        content:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
+          Text('قيمة العربون: ${amount.toStringAsFixed(2)} د.ل',style:const TextStyle(fontWeight:FontWeight.bold,color:Color(0xFF38BDF8),fontSize:17)),
+          const SizedBox(height:10),
+          const Text('حوّل قيمة العربون إلى أحد الحسابات التالية، ثم اضغط اختيار الإيصال:'),
+          const SizedBox(height:10),
+          ...accounts.map((a)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xFF17264F),borderRadius:BorderRadius.circular(10)),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Text((a['bank_name']??'مصرف').toString(),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),
+            if((a['account_holder']??'').toString().isNotEmpty) Text('صاحب الحساب: ${a['account_holder']}',style:const TextStyle(color:Colors.white70)),
+            if((a['branch_name']??'').toString().isNotEmpty) Text('الفرع: ${a['branch_name']}',style:const TextStyle(color:Colors.white70)),
+            if((a['account_number']??'').toString().isNotEmpty) SelectableText('رقم الحساب: ${a['account_number']}',style:const TextStyle(color:Colors.white)),
+            if((a['iban']??'').toString().isNotEmpty) SelectableText('IBAN: ${a['iban']}',style:const TextStyle(color:Colors.white)),
+            if((a['account_details']??'').toString().isNotEmpty) Text(a['account_details'].toString(),style:const TextStyle(color:Colors.white70)),
+          ]))
+        ])),
+        actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('إلغاء')),ElevatedButton(onPressed:()=>Navigator.pop(d,true),child:const Text('تم التحويل — اختيار الإيصال'))]
+      ));
+      if(proceed!=true || !mounted) return;
+      final picked=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:85,maxWidth:1800);
+      if(picked==null) return;
+      final ext=picked.name.toLowerCase().split('.').last;
+      if(!{'jpg','jpeg','png','webp'}.contains(ext)) throw Exception('اختر صورة JPG أو PNG أو WEBP.');
+      final bytes=await picked.readAsBytes();
+      if(bytes.isEmpty || bytes.length>5*1024*1024) throw Exception('حجم صورة الإيصال يجب ألا يتجاوز 5 ميغابايت.');
+      final mime=ext=='png'?'image/png':ext=='webp'?'image/webp':'image/jpeg';
+      final id=reservation['id'].toString();
+      final path='reservation_deposits/${user.id}/$id/${DateTime.now().microsecondsSinceEpoch}.$ext';
+      await client.storage.from('receipts').uploadBinary(path,bytes,fileOptions:FileOptions(contentType:mime,upsert:false));
+      try {
+        await client.rpc('astro_submit_reservation_deposit_transfer',params:{'p_reservation_id':reservation['id'],'p_receipt_path':path});
+      } catch(e) { await client.storage.from('receipts').remove([path]); rethrow; }
+      await refreshRows();
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم إرسال إيصال العربون بنجاح، والحجز بانتظار مراجعة الإدارة.')));
+    } catch(e) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر إرسال إيصال العربون: $e')));
+    }
+  }
+
+"""
+if anchor not in s) throw new Error("Missing deposit function anchor");
+s=s.replace(anchor,deposit_fn+anchor,1);
+const uiAnchor="""                    Text('حالة العربون: ' + ((row['deposit_status'] ?? 'pending') == 'approved' ? 'تم قبول العربون' : (row['deposit_status'] ?? 'pending') == 'submitted' ? 'الإيصال قيد المراجعة' : (row['deposit_status'] ?? 'pending') == 'rejected' ? 'العربون مرفوض' : 'بانتظار دفع العربون'),
+                      style: const TextStyle(color: Colors.white70)),
+                  ],"""
+const uiNew="""                    Text('حالة العربون: ' + ((row['deposit_status'] ?? 'pending') == 'approved' ? 'تم قبول العربون' : (row['deposit_status'] ?? 'pending') == 'submitted' ? 'الإيصال قيد المراجعة' : (row['deposit_status'] ?? 'pending') == 'rejected' ? 'العربون مرفوض' : 'بانتظار دفع العربون'),
+                      style: const TextStyle(color: Colors.white70)),
+                    if (row['deposit_status'] == 'submitted' && (row['deposit_receipt_url'] ?? '').toString().isNotEmpty)
+                      const Text('تم إرسال إيصال العربون — بانتظار اعتماد الإدارة.',style:TextStyle(color:Color(0xFFFBBF24),fontWeight:FontWeight.bold))
+                    else if (row['deposit_status'] != 'approved' && (row['deposit_amount'] as num).toDouble() > 0) ...[
+                      if (row['deposit_status'] == 'rejected' && (row['deposit_review_note'] ?? '').toString().trim().isNotEmpty)
+                        Text('سبب الرفض: ${row['deposit_review_note']}',style:const TextStyle(color:Color(0xFFFCA5A5))),
+                      const SizedBox(height:8),
+                      ElevatedButton.icon(onPressed:()=>_chooseDepositTransfer(row),
+                        icon:const Icon(Icons.upload_file_rounded),
+                        label:Text(row['deposit_status']=='rejected'?'إعادة رفع إيصال العربون':'رفع إيصال دفع العربون')),
+                    ],
+                  ],"""
+if (!s.includes(uiAnchor)) throw new Error("Missing deposit UI anchor");
+s=s.replace(uiAnchor,uiNew,1);
+p.write_text(s)
+
+print('Reservation-to-cart, deposit receipt, and standard checkout patches applied.')
