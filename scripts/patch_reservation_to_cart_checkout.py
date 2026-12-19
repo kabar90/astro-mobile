@@ -240,6 +240,33 @@ uiNew="""                    Text('حالة العربون: ' + ((row['deposit_s
                   ],"""
 if uiAnchor not in s: raise SystemExit("Missing deposit UI anchor")
 s=s=s.replace(uiAnchor,uiNew,1)
+
+# Show a permanent customer-facing notice after admin confirmation and before arrival.
+arrivalAnchor="""                  if (state == 'arrived') ...["""
+arrivalNotice="""                  if (state == 'confirmed') ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF102B55),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF38BDF8).withOpacity(.55)),
+                      ),
+                      child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(Icons.info_outline_rounded, color: Color(0xFF38BDF8), size: 22),
+                        SizedBox(width: 10),
+                        Expanded(child: Text(
+                          'تم تأكيد حجزك بنجاح. يرجى انتظار وصول المنتج إلى المحل؛ وعند وصوله سنُشعرك لتتمكن من استكمال عملية الشراء وسداد المبلغ المتبقي.',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(color: Colors.white, height: 1.6, fontSize: 13, fontWeight: FontWeight.w600),
+                        )),
+                      ]),
+                    ),
+                  ],
+
+                  if (state == 'arrived') ...["""
+if arrivalAnchor not in s: raise SystemExit('Missing arrived UI anchor')
+s=s.replace(arrivalAnchor,arrivalNotice,1)
 p.write_text(s)
 
-print('Reservation-to-cart, deposit receipt, and standard checkout patches applied.')
+print('Reservation-to-cart, deposit receipt, and standard checkout patches applied.')'Reservation-to-cart, deposit receipt, and standard checkout patches applied.')
