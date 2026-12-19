@@ -269,4 +269,4 @@ if arrivalAnchor not in s: raise SystemExit('Missing arrived UI anchor')
 s=s.replace(arrivalAnchor,arrivalNotice,1)
 p.write_text(s)
 
-print('Reservation-to-cart, deposit receipt, and standard checkout patches applied.')'Reservation-to-cart, deposit receipt, and standard checkout patches applied.')
+print('Reservation-to-cart, deposit receipt, and standard checkout patches applied.')
