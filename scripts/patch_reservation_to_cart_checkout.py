@@ -194,7 +194,7 @@ deposit_fn="""  Future<void> _chooseDepositTransfer(Map<String, dynamic> reserva
             if((a['account_number']??'').toString().isNotEmpty) SelectableText('رقم الحساب: ${a['account_number']}',style:const TextStyle(color:Colors.white)),
             if((a['iban']??'').toString().isNotEmpty) SelectableText('IBAN: ${a['iban']}',style:const TextStyle(color:Colors.white)),
             if((a['account_details']??'').toString().isNotEmpty) Text(a['account_details'].toString(),style:const TextStyle(color:Colors.white70)),
-          ]))
+          ])))
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('إلغاء')),ElevatedButton(onPressed:()=>Navigator.pop(d,true),child:const Text('تم التحويل — اختيار الإيصال'))]
       ));
