@@ -681,8 +681,12 @@ jobs:
         run: |
           set -euo pipefail
           flutter build appbundle --release --no-pub --build-number=19
-          test -s build/app/outputs/bundle/release/app-release.aab
-          echo "Built AAB with Android versionCode 19."
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          test "$(stat -c%s "$AAB")" -gt 1000000
+          echo "Verified Google Play Android App Bundle artifact: $AAB"
+          echo "Android versionCode is explicitly set to 19 by --build-number=19."
+          ls -lh "$AAB"
           ls -lh build/app/outputs/bundle/release/app-release.aab
 
       - name: Upload Google Play AAB
