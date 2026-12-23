@@ -2868,35 +2868,48 @@ async function loadProductReservations() {
         card.append(depositReview,approve,reject);
       } else if (row.deposit_status === "rejected") { card.append(depositReview); }
       const note = document.createElement("p"); note.textContent = row.customer_note ? `ملاحظة العميل: ${row.customer_note}` : "لا توجد ملاحظة من العميل.";
-      const adminNote = document.createElement("textarea"); adminNote.rows=2; adminNote.maxLength=1000; adminNote.placeholder="ملاحظة داخلية للإدارة"; adminNote.value=row.admin_note||"";
-      const status = document.createElement("select"); Object.entries(labels).forEach(([v,l])=>status.add(new Option(l,v))); status.value=row.status||"new";
-      const save = makeButton("حفظ الحالة والملاحظة", async()=>{
+      const adminNote = document.createElement("textarea"); adminNote.rows=2; adminNote.maxLength=1000;
+      adminNote.placeholder = Number(row.deposit_amount || 0) > 0 && row.deposit_status !== "approved"
+        ? "اكتب ملاحظة للعميل بخصوص دفع العربون..."
+        : "ملاحظة تُرسل للعميل عند الحفظ";
+      adminNote.value=row.admin_note||"";
+      const status = document.createElement("select");
+      Object.entries(labels).forEach(([v,l]) => {
+        const shownLabel = v === "new" && Number(row.deposit_amount || 0) > 0 && row.deposit_status !== "approved"
+          ? "بانتظار دفع العربون" : l;
+        status.add(new Option(shownLabel,v));
+      });
+      status.value=row.status||"new";
+      const save = makeButton("حفظ الحالة والملاحظة وإشعار العميل", async()=>{
         save.disabled=true;
         try {
           const previousStatus = row.status || "new";
+          const previousNote = (row.admin_note || "").trim();
           const newStatus = status.value;
+          const newNote = adminNote.value.trim();
           if (Number(row.deposit_amount || 0) > 0 && ["confirmed","arrived","completed"].includes(newStatus) && row.deposit_status !== "approved") {
             throw new Error("لا يمكن تأكيد الحجز قبل اعتماد إيصال العربون.");
           }
           const {error:e}=await supabase.from("product_reservations")
-            .update({status:newStatus,admin_note:adminNote.value.trim(),updated_at:new Date().toISOString()})
+            .update({status:newStatus,admin_note:newNote,updated_at:new Date().toISOString()})
             .eq("id",row.id);
           if(e) throw e;
-          if (newStatus !== previousStatus) {
-            setMessage("productReservationsMsg", "تم تحديث الحالة. جارٍ إرسال إشعار للعميل...");
+          const shouldNotify = newStatus !== previousStatus || newNote !== previousNote;
+          if (shouldNotify) {
+            setMessage("productReservationsMsg", "تم حفظ الحجز. جارٍ إرسال إشعار للعميل...");
             const {data:notifyData,error:notifyError}=await supabase.functions.invoke("astro-fcm-send", {
               body:{action:"send_reservation_status",reservation_id:Number(row.id)}
             });
             if (notifyError || !notifyData?.success) {
               const reason=notifyError?.message || notifyData?.message || notifyData?.error || "تعذر إرسال إشعار الهاتف";
-              setMessage("productReservationsMsg", "تم تحديث الحجز، لكن تعذر إرسال إشعار الهاتف: " + reason, true);
+              setMessage("productReservationsMsg", "تم الحفظ، لكن تعذر إرسال إشعار الهاتف: " + reason, true);
             } else if ((notifyData.push_sent || 0) > 0) {
-              setMessage("productReservationsMsg", "تم تحديث الحجز وإرسال إشعار إلى " + notifyData.push_sent + " جهاز للعميل.");
+              setMessage("productReservationsMsg", "تم حفظ الملاحظة وإرسال إشعار إلى " + notifyData.push_sent + " جهاز للعميل.");
             } else {
-              setMessage("productReservationsMsg", "تم تحديث الحجز وحفظ الإشعار داخل سجل العميل، لكن لا يوجد جهاز مسجل لاستقبال إشعار الهاتف.");
+              setMessage("productReservationsMsg", "تم حفظ الملاحظة والإشعار داخل سجل العميل، لكن لا يوجد جهاز مسجل لاستقبال إشعار الهاتف.");
             }
           } else {
-            setMessage("productReservationsMsg", `تم حفظ ملاحظة الحجز رقم ${row.id}.`);
+            setMessage("productReservationsMsg", `لم تتغير الحالة أو الملاحظة في الحجز رقم ${row.id}؛ لم يُرسل إشعار مكرر.`);
           }
           await loadProductReservations();
         }
